@@ -1,0 +1,259 @@
+name: ALTA Cross-Platform Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Publish built binaries to a GitHub Release'
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build Windows (x64 NSIS)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Tauri Windows NSIS installer
+        run: npx tauri build --bundles nsis
+
+      - name: Stage Windows NSIS artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $exe = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
+          if (-not $exe) {
+            throw "NSIS installer .exe was not found under src-tauri/target/release/bundle/nsis/"
+          }
+          Copy-Item -Path $exe.FullName -Destination "artifacts/ALTA-windows-x64-setup.exe" -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alta-windows-x64
+          path: artifacts/ALTA-windows-x64-setup.exe
+          if-no-files-found: error
+
+  build-macos-arm64:
+    name: Build macOS (Apple Silicon DMG)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Rust toolchain (aarch64-apple-darwin)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Tauri macOS ARM64 DMG
+        run: npx tauri build --target aarch64-apple-darwin --bundles dmg
+
+      - name: Stage macOS ARM64 artifact
+        run: |
+          mkdir -p artifacts
+          DMG_FILE=$(find src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -n 1)
+          if [ -z "$DMG_FILE" ]; then
+            echo "macOS .dmg bundle not found!"
+            exit 1
+          fi
+          cp "$DMG_FILE" artifacts/ALTA-macos-arm64.dmg
+
+      - name: Upload macOS ARM64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alta-macos-arm64
+          path: artifacts/ALTA-macos-arm64.dmg
+          if-no-files-found: error
+
+  build-android-arm64:
+    name: Build Android (arm64-v8a APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build-Tools, Platform 35, and NDK 27
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "build-tools;35.0.0" "platforms;android-35" "ndk;27.2.12479018"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Setup Rust toolchain (aarch64-linux-android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Initialize Tauri Android project and apply ALTA icons
+        run: |
+          if [ ! -d "src-tauri/gen/android" ]; then
+            npx tauri android init --ci
+          fi
+          npx tauri icon src-tauri/app-icon.png --ios-color "#000000"
+
+      - name: Build Android aarch64 APK
+        run: npx tauri android build --apk --target aarch64
+
+      - name: Zipalign, sign, and verify arm64-v8a APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          mkdir -p artifacts
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' | grep -E 'arm64.*release|universal.*release|release' | head -n 1 || true)
+          if [ -z "$RAW_APK" ]; then
+            RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' | head -n 1 || true)
+          fi
+          if [ -z "$RAW_APK" ]; then
+            echo "Generated APK not found under src-tauri/gen/android/app/build/outputs/apk/"
+            find src-tauri/gen/android/app/build/outputs -maxdepth 5 || true
+            exit 1
+          fi
+          echo "Found APK: $RAW_APK"
+
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$BUILD_TOOLS/zipalign" -p -f -v 4 "$RAW_APK" artifacts/ALTA-aligned.apk
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASS" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASS" ]; then
+            echo "Signing APK with repository release keystore..."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > alta-release.keystore
+            KEYSTORE_PATH="alta-release.keystore"
+            KS_PASS="$ANDROID_KEYSTORE_PASS"
+            K_ALIAS="$ANDROID_KEY_ALIAS"
+            K_PASS="$ANDROID_KEY_PASS"
+          else
+            echo "No release keystore secrets configured; generating temporary PKCS12 signing key..."
+            keytool -genkeypair -v \
+              -keystore alta-temp.p12 \
+              -storetype PKCS12 \
+              -alias alta \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass alta-ci-pass \
+              -keypass alta-ci-pass \
+              -dname "CN=ALTA, OU=Planner, O=ALTA, L=Tehran, C=IR"
+            KEYSTORE_PATH="alta-temp.p12"
+            KS_PASS="alta-ci-pass"
+            K_ALIAS="alta"
+            K_PASS="alta-ci-pass"
+          fi
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$K_ALIAS" \
+            --key-pass "pass:$K_PASS" \
+            --out artifacts/ALTA-android-arm64-v8a.apk \
+            artifacts/ALTA-aligned.apk
+
+          "$BUILD_TOOLS/apksigner" verify --verbose artifacts/ALTA-android-arm64-v8a.apk
+          rm -f artifacts/ALTA-aligned.apk alta-release.keystore alta-temp.p12
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alta-android-arm64
+          path: artifacts/ALTA-android-arm64-v8a.apk
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos-arm64, build-android-arm64]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd release-assets
+          sha256sum ALTA-windows-x64-setup.exe ALTA-macos-arm64.dmg ALTA-android-arm64-v8a.apk > checksums.txt
+          cat checksums.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ALTA ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v0.0.0-manual-{0}', github.run_number) }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v0.0.0-manual-{0}', github.run_number) }}
+          generate_release_notes: true
+          files: |
+            release-assets/ALTA-windows-x64-setup.exe
+            release-assets/ALTA-macos-arm64.dmg
+            release-assets/ALTA-android-arm64-v8a.apk
+            release-assets/checksums.txt

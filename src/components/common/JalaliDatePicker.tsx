@@ -1,0 +1,219 @@
+import { useState } from 'react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
+import { cn } from '@/utils/cn';
+import {
+  PERSIAN_MONTH_NAMES,
+  PERSIAN_WEEKDAYS_SAT_START,
+  addDaysISO,
+  formatJalaliFull,
+  getJalaliMonthDaysCount,
+  getJalaliParts,
+  getNextSaturdayISO,
+  getSatWeekIndex,
+  getTodayISO,
+  isFridayISO,
+  jalaliPartsToISO
+} from '@/utils/jalaliDate';
+import { toPersianDigits } from '@/utils/persianDigits';
+
+interface JalaliDatePickerProps {
+  valueISO: string | null;
+  onChange: (iso: string | null) => void;
+  allowNull?: boolean;
+  placeholder?: string;
+  className?: string;
+}
+
+export function JalaliDatePicker({
+  valueISO,
+  onChange,
+  allowNull = true,
+  placeholder = 'بدون تاریخ (صندوق ورودی)',
+  className
+}: JalaliDatePickerProps) {
+  const todayISO = getTodayISO();
+  const initialParts = getJalaliParts(valueISO ?? todayISO);
+  const [open, setOpen] = useState(false);
+  const [viewJy, setViewJy] = useState(initialParts.jy);
+  const [viewJm, setViewJm] = useState(initialParts.jm);
+
+  const todayParts = getJalaliParts(todayISO);
+  const monthDays = getJalaliMonthDaysCount(viewJy, viewJm);
+  const firstDayISO = jalaliPartsToISO(viewJy, viewJm, 1);
+  const leadingEmpty = getSatWeekIndex(firstDayISO);
+
+  const years: number[] = [];
+  const minY = Math.min(todayParts.jy - 2, viewJy - 1);
+  const maxY = Math.max(todayParts.jy + 5, viewJy + 2);
+  for (let y = minY; y <= maxY; y += 1) years.push(y);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      const p = getJalaliParts(valueISO ?? todayISO);
+      setViewJy(p.jy);
+      setViewJm(p.jm);
+    }
+    setOpen(nextOpen);
+  };
+
+  const stepMonth = (delta: number) => {
+    let m = viewJm + delta;
+    let y = viewJy;
+    if (m < 1) {
+      m = 12;
+      y -= 1;
+    } else if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+    setViewJm(m);
+    setViewJy(y);
+  };
+
+  const selectDate = (iso: string | null) => {
+    onChange(iso);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'w-full h-9 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] px-3 text-sm flex items-center justify-between gap-2 text-start hover:border-[var(--border-strong)] transition-colors cursor-pointer',
+            className
+          )}
+        >
+          <span className="truncate text-[var(--text-primary)]">
+            {valueISO ? formatJalaliFull(valueISO) : placeholder}
+          </span>
+          <CalendarIcon className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+        </button>
+      </PopoverTrigger>
+
+      <PopoverContent className="w-[310px]" align="start">
+        <div className="flex flex-col gap-3">
+          {/* Quick Presets */}
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="text-xs h-7 px-2"
+              onClick={() => selectDate(todayISO)}
+            >
+              امروز
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="text-xs h-7 px-2"
+              onClick={() => selectDate(addDaysISO(todayISO, 1))}
+            >
+              فردا
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="text-xs h-7 px-2"
+              onClick={() => selectDate(getNextSaturdayISO(todayISO))}
+            >
+              شنبه آینده
+            </Button>
+            {allowNull && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-xs h-7 px-2 ms-auto text-rose-400"
+                onClick={() => selectDate(null)}
+              >
+                <X className="w-3 h-3" />
+                حذف تاریخ
+              </Button>
+            )}
+          </div>
+
+          {/* Month / Year Navigation */}
+          <div className="flex items-center justify-between gap-1.5">
+            <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => stepMonth(-1)} aria-label="ماه قبل">
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+            <div className="flex items-center gap-1.5">
+              <select
+                aria-label="ماه شمسی"
+                value={viewJm}
+                onChange={(e) => setViewJm(Number(e.target.value))}
+                className="h-7 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] px-2 text-xs text-[var(--text-primary)]"
+              >
+                {PERSIAN_MONTH_NAMES.map((name, idx) => (
+                  <option key={name} value={idx + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="سال شمسی"
+                value={viewJy}
+                onChange={(e) => setViewJy(Number(e.target.value))}
+                className="h-7 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] px-2 text-xs text-[var(--text-primary)] tabular-nums"
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {toPersianDigits(y)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => stepMonth(1)} aria-label="ماه بعد">
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+          </div>
+
+          {/* Weekday Headers (Saturday -> Friday) */}
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {PERSIAN_WEEKDAYS_SAT_START.map((wd) => (
+              <span key={wd.rruleCode} className="text-[11px] font-medium text-[var(--text-muted)] py-1">
+                {wd.short}
+              </span>
+            ))}
+          </div>
+
+          {/* True Jalali Day Cells */}
+          <div className="grid grid-cols-7 gap-1">
+            {Array.from({ length: leadingEmpty }, (_, i) => (
+              <span key={`empty-${i}`} />
+            ))}
+            {Array.from({ length: monthDays }, (_, idx) => {
+              const jd = idx + 1;
+              const iso = jalaliPartsToISO(viewJy, viewJm, jd);
+              const isSelected = iso === valueISO;
+              const isToday = iso === todayISO;
+              const isFri = isFridayISO(iso);
+
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  onClick={() => selectDate(iso)}
+                  className={cn(
+                    'h-8 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer flex items-center justify-center',
+                    isSelected
+                      ? 'bg-indigo-500 text-white font-bold shadow-sm'
+                      : isToday
+                        ? 'border border-sky-400/70 text-sky-300 hover:bg-[var(--bg-hover)]'
+                        : isFri
+                          ? 'text-rose-400 hover:bg-rose-500/10'
+                          : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                  )}
+                >
+                  {toPersianDigits(jd)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

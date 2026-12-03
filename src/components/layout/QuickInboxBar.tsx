@@ -1,0 +1,93 @@
+import { useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/primitives';
+import { categoryRepo } from '@/db/repositories/categoryRepo';
+import { taskRepo } from '@/db/repositories/taskRepo';
+import { useAppStore } from '@/store/useAppStore';
+import { getTodayISO } from '@/utils/jalaliDate';
+import { parsePersianTaskText } from '@/utils/persianNLP';
+
+export function QuickInboxBar() {
+  const [text, setText] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const selectedDateISO = useAppStore((s) => s.selectedDateISO);
+  const recordTaskMutation = useAppStore((s) => s.recordTaskMutation);
+  const categories = useLiveQuery(() => categoryRepo.list(), [], []);
+
+  const parsed = useMemo(
+    () => parsePersianTaskText(text, categories, getTodayISO()),
+    [text, categories]
+  );
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!parsed) return;
+
+    const fallbackCat = categories[0]?.id;
+    if (!fallbackCat) return;
+
+    const res = await taskRepo.create({
+      title: parsed.title,
+      categoryId: parsed.categoryId ?? fallbackCat,
+      dateISO: parsed.dateISO,
+      startTime: parsed.startTime,
+      endTime: parsed.endTime,
+      estimatedMinutes: parsed.estimatedMinutes,
+      priority: parsed.priority,
+      isUrgent: parsed.isUrgent,
+      isImportant: parsed.isImportant,
+      rrule: parsed.rrule,
+      recurrenceStartISO: parsed.rrule ? parsed.dateISO ?? selectedDateISO : null,
+      tags: parsed.tags
+    });
+
+    recordTaskMutation(
+      parsed.dateISO ? 'کار ثبت و زمان‌بندی شد' : 'کار به صندوق ورودی اضافه شد',
+      res
+    );
+    setText('');
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex-1 min-w-0 flex flex-col gap-1.5">
+      <div className="flex items-center gap-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-hairline)] px-3 h-10 focus-within:border-indigo-400/60 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+        <Zap className="w-4 h-4 text-sky-400 shrink-0" />
+        <input
+          ref={inputRef}
+          id="quick-inbox-input"
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="ثبت سریع هوشمند: مثلاً «فردا ساعت ۱۸:۳۰ مرور شبکه‌ها تا ۲۰:۰۰ هر هفته #دانشگاهی !۱»"
+          className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none"
+        />
+        <Button type="submit" variant="primary" size="sm" className="h-7 px-2.5 text-xs shrink-0">
+          <Plus className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">ثبت</span>
+        </Button>
+      </div>
+
+      {text.trim().length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 px-1">
+          {parsed && parsed.chips.length > 0 ? (
+            parsed.chips.map((chip) => (
+              <span
+                key={chip.key}
+                className="px-2 py-0.5 rounded-md text-[11px] font-medium border border-[var(--border-hairline)] bg-[var(--bg-elevated)] tabular-nums"
+                style={chip.color ? { color: chip.color, borderColor: `${chip.color}40` } : undefined}
+              >
+                {chip.label}
+              </span>
+            ))
+          ) : (
+            <span className="px-2 py-0.5 rounded-md text-[11px] text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+              ذخیره در صندوق ورودی (بدون تاریخ)
+            </span>
+          )}
+        </div>
+      )}
+    </form>
+  );
+}

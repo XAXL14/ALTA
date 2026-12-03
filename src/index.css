@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "@fontsource-variable/vazirmatn";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root,
+  .dark {
+    color-scheme: dark;
+    --bg-canvas: #09090b;
+    --bg-card: #111115;
+    --bg-elevated: #16161c;
+    --bg-hover: #1c1c24;
+    --bg-input: #0d0d11;
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --inner-edge: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+    --text-primary: #fafafa;
+    --text-secondary: #d4d4d8;
+    --text-muted: #a1a1aa;
+    --text-subtle: #71717a;
+    --accent-primary: #818cf8;
+    --accent-cyan: #38bdf8;
+    --glass-bg: rgba(9, 9, 11, 0.8);
+  }
+
+  .light {
+    color-scheme: light;
+    --bg-canvas: #f4f4f5;
+    --bg-card: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-hover: #f4f4f5;
+    --bg-input: #f8fafc;
+    --border-hairline: rgba(15, 23, 42, 0.09);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --inner-edge: inset 0 1px 0 0 rgba(255, 255, 255, 0.8);
+    --text-primary: #09090b;
+    --text-secondary: #3f3f46;
+    --text-muted: #52525b;
+    --text-subtle: #71717a;
+    --accent-primary: #4f46e5;
+    --accent-cyan: #0284c7;
+    --glass-bg: rgba(244, 244, 245, 0.86);
+  }
+
+  html {
+    font-family: "Vazirmatn Variable", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "ss01";
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.safe-bottom-nav {
+  height: calc(4rem + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-main-pb {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .safe-main-pb {
+    padding-bottom: 2rem;
+  }
+}
+
+.bento-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--inner-edge);
+}
+
+.bento-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--inner-edge), 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+}
+
+.glass-sticky {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+/* Subtle Obsidian Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-subtle);
+}

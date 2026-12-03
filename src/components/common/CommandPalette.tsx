@@ -1,0 +1,197 @@
+import { useEffect } from 'react';
+import { Command } from 'cmdk';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  BarChart3,
+  CalendarDays,
+  CalendarRange,
+  CheckCircle2,
+  Flame,
+  Focus,
+  Grid2x2,
+  Moon,
+  NotebookPen,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+  Sunrise
+} from 'lucide-react';
+import { settingsRepo } from '@/db/repositories/exportImportRepo';
+import { taskRepo } from '@/db/repositories/taskRepo';
+import { useAppStore } from '@/store/useAppStore';
+import type { AppView } from '@/types/models';
+
+const VIEW_COMMANDS: Array<{ view: AppView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { view: 'today', label: 'نمای امروز', icon: Sun },
+  { view: 'weekly', label: 'برنامه هفتگی (شنبه تا جمعه)', icon: CalendarRange },
+  { view: 'monthly', label: 'تقویم ماهانه شمسی', icon: CalendarDays },
+  { view: 'eisenhower', label: 'ماتریس آیزنهاور', icon: Grid2x2 },
+  { view: 'zen', label: 'حالت تمرکز ذن (Zen Focus)', icon: Focus },
+  { view: 'habits', label: 'عادت‌ها و هیت‌مپ ۱۲ ماهه', icon: Flame },
+  { view: 'notes', label: 'یادداشت‌های روزانه', icon: NotebookPen },
+  { view: 'analytics', label: 'آمار و تحلیل بهره‌وری', icon: BarChart3 }
+];
+
+export function CommandPalette() {
+  const open = useAppStore((s) => s.commandPaletteOpen);
+  const setOpen = useAppStore((s) => s.setCommandPaletteOpen);
+  const setActiveView = useAppStore((s) => s.setActiveView);
+  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
+  const openEditTaskInspector = useAppStore((s) => s.openEditTaskInspector);
+  const setMorningPlanOpen = useAppStore((s) => s.setMorningPlanOpen);
+  const setShutdownOpen = useAppStore((s) => s.setShutdownOpen);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+  const theme = useAppStore((s) => s.theme);
+  const setTheme = useAppStore((s) => s.setTheme);
+
+  const tasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, setOpen]);
+
+  if (!open) return null;
+
+  const toggleTheme = async () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    await settingsRepo.update({ theme: next });
+    setOpen(false);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[14vh] px-4"
+      onClick={() => setOpen(false)}
+    >
+      <div
+        className="w-full max-w-xl rounded-2xl bento-elevated overflow-hidden shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Command label="دستور سریع ALTA" className="flex flex-col">
+          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border-hairline)]">
+            <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+            <Command.Input
+              autoFocus
+              placeholder="جستجوی کار، تغییر نما یا اجرای دستور (Ctrl+K)..."
+              className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none"
+            />
+            <kbd className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-input)] border border-[var(--border-hairline)] text-[var(--text-muted)]">
+              ESC
+            </kbd>
+          </div>
+
+          <Command.List className="max-h-[56vh] overflow-y-auto p-2">
+            <Command.Empty className="py-8 text-center text-sm text-[var(--text-muted)]">
+              موردی یافت نشد.
+            </Command.Empty>
+
+            <Command.Group heading="عملیات سریع" className="text-[11px] font-semibold text-[var(--text-muted)] px-2 py-1">
+              <Command.Item
+                onSelect={() => {
+                  setOpen(false);
+                  openNewTaskInspector();
+                }}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20 aria-selected:text-indigo-200"
+              >
+                <Plus className="w-4 h-4 text-indigo-400" />
+                <span>افزودن کار جدید</span>
+              </Command.Item>
+              <Command.Item
+                onSelect={() => {
+                  setOpen(false);
+                  setMorningPlanOpen(true);
+                }}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+              >
+                <Sunrise className="w-4 h-4 text-amber-400" />
+                <span>آیین برنامه‌ریزی صبحگاهی</span>
+              </Command.Item>
+              <Command.Item
+                onSelect={() => {
+                  setOpen(false);
+                  setShutdownOpen(true);
+                }}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+              >
+                <Moon className="w-4 h-4 text-sky-400" />
+                <span>بستن روز و جمع‌بندی شبانه</span>
+              </Command.Item>
+              <Command.Item
+                onSelect={() => {
+                  void toggleTheme();
+                }}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+                <span>تغییر به تم {theme === 'dark' ? 'روشن' : 'تاریک'}</span>
+              </Command.Item>
+              <Command.Item
+                onSelect={() => {
+                  setOpen(false);
+                  setSettingsOpen(true);
+                }}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+              >
+                <Settings className="w-4 h-4 text-[var(--text-muted)]" />
+                <span>تنظیمات و پشتیبان‌گیری JSON</span>
+              </Command.Item>
+            </Command.Group>
+
+            <Command.Group heading="رفتن به نما" className="text-[11px] font-semibold text-[var(--text-muted)] px-2 py-1 mt-1">
+              {VIEW_COMMANDS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Command.Item
+                    key={item.view}
+                    onSelect={() => {
+                      setActiveView(item.view);
+                      setOpen(false);
+                    }}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                  >
+                    <Icon className="w-4 h-4 text-indigo-400" />
+                    <span>{item.label}</span>
+                  </Command.Item>
+                );
+              })}
+            </Command.Group>
+
+            <Command.Group heading="کارها" className="text-[11px] font-semibold text-[var(--text-muted)] px-2 py-1 mt-1">
+              {tasks.slice(0, 20).map((t) => (
+                <Command.Item
+                  key={t.id}
+                  value={`${t.title} ${t.tags.join(' ')}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    openEditTaskInspector(t.id);
+                  }}
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CheckCircle2
+                      className={`w-4 h-4 shrink-0 ${t.completed ? 'text-emerald-400' : 'text-[var(--text-subtle)]'}`}
+                    />
+                    <span className="truncate">{t.title}</span>
+                  </div>
+                  {t.startTime && (
+                    <span className="text-xs text-[var(--text-muted)] tabular-nums shrink-0">{t.startTime}</span>
+                  )}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          </Command.List>
+        </Command>
+      </div>
+    </div>
+  );
+}
