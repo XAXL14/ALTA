@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DndContext,
@@ -90,7 +90,7 @@ const weeklyCollisionDetection: CollisionDetection = (args) => {
   return closestCorners(args);
 };
 
-function SortableWeekTaskCard({
+const SortableWeekTaskCard = memo(function SortableWeekTaskCard({
   task,
   category,
   surfaceTheme,
@@ -192,9 +192,9 @@ function SortableWeekTaskCard({
       </div>
     </div>
   );
-}
+});
 
-function WeeklyDayColumn({
+const WeeklyDayColumn = memo(function WeeklyDayColumn({
   dayISO,
   todayISO,
   tasks,
@@ -313,7 +313,7 @@ function WeeklyDayColumn({
       </SortableContext>
     </section>
   );
-}
+});
 
 function WeeklyInboxRail({
   inboxTasks,
@@ -535,6 +535,24 @@ export function WeeklyView() {
     }
   };
 
+  const handleToggleWeekTask = useCallback(
+    async (tk: ProjectedTask) => {
+      const res = await taskRepo.toggleComplete(tk.masterId, tk.instanceDateISO);
+      if (res) recordTaskMutation('وضعیت کار تغییر کرد', res);
+    },
+    [recordTaskMutation]
+  );
+
+  const handleEditWeekTask = useCallback(
+    (tk: ProjectedTask) => openEditTaskInspector(tk.masterId),
+    [openEditTaskInspector]
+  );
+
+  const handleAddWeekDayTask = useCallback(
+    (iso: string) => openNewTaskInspector({ dateISO: iso }),
+    [openNewTaskInspector]
+  );
+
   return (
     <div className="flex flex-col gap-4">
       {/* Header & Week Controls */}
@@ -652,12 +670,9 @@ export function WeeklyView() {
               tasks={filteredByDay.get(dayISO) ?? []}
               catMap={catMap}
               surfaceTheme={theme}
-              onAdd={(iso) => openNewTaskInspector({ dateISO: iso })}
-              onToggle={async (tk) => {
-                const res = await taskRepo.toggleComplete(tk.masterId, tk.instanceDateISO);
-                if (res) recordTaskMutation('وضعیت کار تغییر کرد', res);
-              }}
-              onEdit={(tk) => openEditTaskInspector(tk.masterId)}
+              onAdd={handleAddWeekDayTask}
+              onToggle={handleToggleWeekTask}
+              onEdit={handleEditWeekTask}
             />
           ))}
         </div>

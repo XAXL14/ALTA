@@ -120,7 +120,12 @@ const LUNAR_HOLIDAYS_ISO: Record<string, string> = {
   '2029-03-10': 'شهادت امام جعفر صادق (ع)'
 };
 
+const dayInfoCache = new Map<string, IranianDayInfo>();
+
 export function getIranianCalendarDayInfo(dateISO: string): IranianDayInfo {
+  const cached = dayInfoCache.get(dateISO);
+  if (cached) return cached;
+
   const { jy, jm, jd } = getJalaliParts(dateISO);
   const mmdd = `${String(jm).padStart(2, '0')}-${String(jd).padStart(2, '0')}`;
   const events: IranianCalendarEvent[] = [];
@@ -139,7 +144,7 @@ export function getIranianCalendarDayInfo(dateISO: string): IranianDayInfo {
   const isFri = isFridayISO(dateISO);
   const isOfficialHoliday = events.some((e) => e.isOfficialHoliday);
 
-  return {
+  const info: IranianDayInfo = {
     dateISO,
     jy,
     jm,
@@ -150,4 +155,7 @@ export function getIranianCalendarDayInfo(dateISO: string): IranianDayInfo {
     events,
     primaryLabel: events[0]?.title ?? (isFri ? 'جمعه (تعطیل پایان هفته)' : null)
   };
+  if (dayInfoCache.size > 1500) dayInfoCache.clear();
+  dayInfoCache.set(dateISO, info);
+  return info;
 }

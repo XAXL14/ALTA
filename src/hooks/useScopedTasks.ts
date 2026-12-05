@@ -4,8 +4,12 @@ import { taskRepo } from '@/db/repositories/taskRepo';
 import { mergeTasksWithOptimistic, useOptimisticStore } from '@/store/useOptimisticStore';
 import type { Task } from '@/types/models';
 
-export function useTasksForDateAndInbox(dateISO: string): Task[] {
-  const base = useLiveQuery(() => taskRepo.listForDateAndInbox(dateISO), [dateISO], []);
+export function useTasksForDateAndInbox(dateISO: string, enabled = true): Task[] {
+  const base = useLiveQuery(
+    () => (enabled && dateISO ? taskRepo.listForDateAndInbox(dateISO) : Promise.resolve([])),
+    [dateISO, enabled],
+    [],
+  );
   const patches = useOptimisticStore((s) => s.patches);
   return useMemo(
     () =>

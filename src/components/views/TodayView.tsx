@@ -273,7 +273,7 @@ export function TodayView() {
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
   const allTasks = useTasksForDateAndInbox(selectedDateISO);
   const horizonTasks = useLiveQuery(
-    () => taskRepo.listForDateRange(selectedDateISO, horizonEndISO),
+    () => taskRepo.listUpcomingPendingRange(selectedDateISO, horizonEndISO),
     [selectedDateISO, horizonEndISO],
     []
   );
@@ -584,7 +584,7 @@ export function TodayView() {
         </div>
 
         {/* ALTA Command Center Dynamic Bento Grid */}
-        <CommandCenterBento dateISO={selectedDateISO} />
+        <CommandCenterBento dateISO={selectedDateISO} scopedTasks={allTasks} />
 
         {/* Deadline Intelligence Strip */}
         <DeadlineRiskCard

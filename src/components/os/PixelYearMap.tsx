@@ -1,11 +1,10 @@
-import { useMemo } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { db } from '@/db/database';
 import { habitRepo } from '@/db/repositories/habitRepo';
-import { noteRepo } from '@/db/repositories/noteRepo';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
-import { useTasksForRange } from '@/hooks/useScopedTasks';
+import { taskRepo } from '@/db/repositories/taskRepo';
 import { useUiStore } from '@/store/useUiStore';
 import { cn } from '@/utils/cn';
 import {
@@ -41,45 +40,45 @@ export function PixelYearMap() {
   const yearStartISO = useMemo(() => jalaliPartsToISO(jy, 1, 1), [jy]);
   const yearEndISO = useMemo(() => jalaliPartsToISO(jy, 12, esfandDays), [jy, esfandDays]);
 
-  const yearTasks = useTasksForRange(yearStartISO, yearEndISO);
-  const yearLogs = useLiveQuery(
-    () => pomodoroRepo.listForRange(yearStartISO, yearEndISO),
-    [yearStartISO, yearEndISO],
-    []
-  );
-  const habits = useLiveQuery(() => habitRepo.listActive(), [], []);
-  const notes = useLiveQuery(() => noteRepo.listRecent(370), [], []);
+  const [scoreByISO, setScoreByISO] = useState<Record<string, number>>({});
+
+  // Defer year summary calculation past initial paint and avoid blocking checkbox toggles
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void Promise.all([
+        taskRepo.getYearCompletionCounts(yearStartISO, yearEndISO),
+        pomodoroRepo.listForRange(yearStartISO, yearEndISO),
+        habitRepo.listActive(),
+        db.dailyNotes
+          .where('dateISO')
+          .between(yearStartISO, yearEndISO, true, true)
+          .filter((n) => !n.deletedAt && n.content.trim().length > 0)
+          .toArray()
+      ]).then(([taskCounts, logs, habits, notes]) => {
+        if (cancelled) return;
+        const combined: Record<string, number> = { ...taskCounts };
+        const bump = (iso: string) => {
+          if (iso >= yearStartISO && iso <= yearEndISO) {
+            combined[iso] = (combined[iso] ?? 0) + 1;
+          }
+        };
+        for (const l of logs) bump(l.dateISO);
+        for (const h of habits) {
+          for (const d of h.completedDates) bump(d);
+        }
+        for (const n of notes) bump(n.dateISO);
+        setScoreByISO(combined);
+      });
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [yearStartISO, yearEndISO]);
 
   const { allDays, activeDaysCount } = useMemo(() => {
-    const scoreByISO = new Map<string, number>();
-    const bump = (iso: string | null | undefined, val = 1) => {
-      if (!iso || iso < yearStartISO || iso > yearEndISO) return;
-      scoreByISO.set(iso, (scoreByISO.get(iso) ?? 0) + val);
-    };
-
-    for (const t of yearTasks) {
-      if (t.deletedAt) continue;
-      if (t.rrule) {
-        for (const [d, done] of Object.entries(t.completions)) {
-          if (done) bump(d, 1);
-        }
-      } else if (t.completed && t.dateISO) {
-        bump(t.dateISO, 1);
-      }
-    }
-
-    for (const h of habits) {
-      for (const d of h.completedDates) bump(d, 1);
-    }
-
-    for (const l of yearLogs) {
-      bump(l.dateISO, 1);
-    }
-
-    for (const n of notes) {
-      if (n.content.trim().length > 0) bump(n.dateISO, 1);
-    }
-
     const days: Array<{ iso: string; score: number }> = [];
     let activeCount = 0;
 
@@ -87,14 +86,14 @@ export function PixelYearMap() {
       const dim = getJalaliMonthDaysCount(jy, jm);
       for (let jd = 1; jd <= dim; jd += 1) {
         const iso = jalaliPartsToISO(jy, jm, jd);
-        const score = scoreByISO.get(iso) ?? 0;
+        const score = scoreByISO[iso] ?? 0;
         if (score > 0) activeCount += 1;
         days.push({ iso, score });
       }
     }
 
     return { allDays: days, activeDaysCount: activeCount };
-  }, [yearTasks, habits, yearLogs, notes, jy, yearStartISO, yearEndISO]);
+  }, [scoreByISO, jy]);
 
   return (
     <div className="flex flex-col gap-2.5 h-full justify-between" data-testid="pixel-year-map">

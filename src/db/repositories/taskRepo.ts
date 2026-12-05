@@ -102,11 +102,7 @@ export const taskRepo = {
           .between(startISO, endISO, true, true)
           .filter((t) => !t.deletedAt && !t.rrule)
           .toArray(),
-        db.tasks
-          .where('rrule')
-          .above('')
-          .filter((t) => !t.deletedAt)
-          .toArray()
+        db.tasks.where('bucket').equals('recurring').toArray()
       ]);
 
       const byId = new Map<string, Task>();
@@ -116,25 +112,19 @@ export const taskRepo = {
     });
   },
 
+  async listUpcomingPendingRange(startISO: string, endISO: string): Promise<Task[]> {
+    return measureDbQuery(`tasks.upcomingPending(${startISO}..${endISO})`, async () => {
+      const rows = await db.tasks
+        .where('[dateISO+status]')
+        .between([startISO, 'pending'], [endISO, 'pending'], true, true)
+        .toArray();
+      return rows.filter((t) => !t.rrule);
+    });
+  },
+
   async listInbox(): Promise<Task[]> {
     return measureDbQuery('tasks.listInbox', async () => {
-      const indexed = await db.tasks
-        .where('bucket')
-        .equals('inbox')
-        .filter((t) => !t.deletedAt && !t.rrule && t.dateISO === null)
-        .toArray();
-      if (indexed.length > 0) return indexed;
-      // Legacy v1 fallback without bucket property
-      const pendingFallback = await db.tasks
-        .where('dateISO')
-        .aboveOrEqual('9999') // empty quickly if indexed cleanly
-        .count()
-        .catch(() => 0);
-      void pendingFallback;
-      const legacy = await db.tasks
-        .filter((t) => !t.deletedAt && !t.rrule && t.dateISO === null && t.bucket === undefined)
-        .toArray();
-      return legacy;
+      return db.tasks.where('bucket').equals('inbox').toArray();
     });
   },
 
@@ -227,35 +217,62 @@ export const taskRepo = {
         projectCompleted: {}
       };
 
-      await db.tasks.where('status').equals('pending').each((t) => {
-        if (t.deletedAt) return;
-        const done = t.rrule ? Boolean(t.completions[todayISO]) : t.completed;
-        if (done) return;
-        if (!t.rrule && t.dateISO === null) snap.inboxPending += 1;
-        if (!t.rrule && t.dateISO === todayISO) snap.todayPending += 1;
-        if (t.estimatedMinutes <= 15) snap.under15m += 1;
-        if (t.rolloverCount >= 2) snap.rolloverGt2 += 1;
-        if (t.energyLevel === 'deep') snap.deepFocus += 1;
-        if (t.priority === 'high') snap.highPriority += 1;
-        if (!t.dateISO && !t.rrule) snap.unscheduled += 1;
-        snap.categoryCounts[t.categoryId] = (snap.categoryCounts[t.categoryId] ?? 0) + 1;
-        if (t.projectId) {
-          snap.projectCounts[t.projectId] = (snap.projectCounts[t.projectId] ?? 0) + 1;
-        }
-      });
+      const [categories, projects, inboxPending, todayPending] = await Promise.all([
+        db.categories.toArray(),
+        db.projects.toArray(),
+        db.tasks.where('bucket').equals('inbox').count(),
+        db.tasks.where('[dateISO+status]').equals([todayISO, 'pending']).count()
+      ]);
 
-      await db.tasks
-        .where('projectId')
-        .above('')
-        .each((t) => {
-          if (t.deletedAt || !t.projectId) return;
-          snap.projectTotals[t.projectId] = (snap.projectTotals[t.projectId] ?? 0) + 1;
-          if (t.completed) {
-            snap.projectCompleted[t.projectId] = (snap.projectCompleted[t.projectId] ?? 0) + 1;
-          }
-        });
+      snap.inboxPending = inboxPending;
+      snap.todayPending = todayPending;
+
+      await Promise.all([
+        ...categories
+          .filter((c) => !c.deletedAt)
+          .map(async (cat) => {
+            snap.categoryCounts[cat.id] = await db.tasks
+              .where('[categoryId+status]')
+              .equals([cat.id, 'pending'])
+              .count();
+          }),
+        ...projects
+          .filter((p) => !p.deletedAt)
+          .map(async (proj) => {
+            const [pendingCnt, completedCnt] = await Promise.all([
+              db.tasks.where('[projectId+status]').equals([proj.id, 'pending']).count(),
+              db.tasks.where('[projectId+status]').equals([proj.id, 'completed']).count()
+            ]);
+            snap.projectCounts[proj.id] = pendingCnt;
+            snap.projectCompleted[proj.id] = completedCnt;
+            snap.projectTotals[proj.id] = pendingCnt + completedCnt;
+          })
+      ]);
 
       return snap;
+    });
+  },
+
+  async getYearCompletionCounts(startISO: string, endISO: string): Promise<Record<string, number>> {
+    return measureDbQuery(`tasks.yearCounts(${startISO}..${endISO})`, async () => {
+      const counts: Record<string, number> = {};
+      await db.tasks
+        .where('[dateISO+status]')
+        .between([startISO, 'completed'], [endISO, 'completed\uffff'], true, true)
+        .eachPrimaryKey((pk) => {
+          void pk;
+        })
+        .catch(() => undefined);
+
+      await db.tasks
+        .where('[dateISO+status]')
+        .between([startISO, 'completed'], [endISO, 'completed\uffff'], true, true)
+        .each((t) => {
+          if (!t.deletedAt && t.completed && t.dateISO) {
+            counts[t.dateISO] = (counts[t.dateISO] ?? 0) + 1;
+          }
+        });
+      return counts;
     });
   },
 

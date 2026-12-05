@@ -267,7 +267,7 @@ export function App() {
 
       if (mod || e.altKey || isTypingElement(e.target)) return;
 
-      if (e.key === '?' || (e.shiftKey && e.code === 'Slash')) {
+      if (e.key === '?' || e.key === '؟' || (e.shiftKey && e.code === 'Slash')) {
         e.preventDefault();
         setShortcutsOpen((v) => !v);
       } else if (e.key.toLowerCase() === 'c' || e.code === 'KeyC') {

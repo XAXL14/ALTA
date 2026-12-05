@@ -1,6 +1,6 @@
 export type TaskPriority = 'high' | 'medium' | 'low';
-export type TaskStatus = 'pending' | 'completed';
-export type TaskBucket = 'inbox' | 'scheduled' | 'recurring';
+export type TaskStatus = 'pending' | 'completed' | 'deleted';
+export type TaskBucket = 'inbox' | 'scheduled' | 'recurring' | 'deleted';
 export type EnergyLevel = 'deep' | 'medium' | 'light';
 export type TimeOfDay = 'day' | 'evening';
 export type AmbientSoundMode =

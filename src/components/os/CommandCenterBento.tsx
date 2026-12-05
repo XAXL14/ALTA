@@ -24,6 +24,7 @@ import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { useDailySummary } from '@/hooks/useDailySummary';
 import { usePomodoroStore } from '@/store/usePomodoroStore';
 import { useUiStore } from '@/store/useUiStore';
+import type { Task } from '@/types/models';
 import { getCircadianInfo } from '@/utils/circadianTheme';
 import { cn } from '@/utils/cn';
 import { formatMinutesPersian, toPersianDigits } from '@/utils/persianDigits';
@@ -136,11 +137,17 @@ function ProgressRing({
   );
 }
 
-export function CommandCenterBento({ dateISO }: { dateISO: string }) {
+export function CommandCenterBento({
+  dateISO,
+  scopedTasks
+}: {
+  dateISO: string;
+  scopedTasks?: Task[];
+}) {
   const [layout, setLayout] = useState<StoredBentoLayout>(() => loadSavedLayout());
   const [customizing, setCustomizing] = useState(false);
 
-  const summary = useDailySummary(dateISO);
+  const summary = useDailySummary(dateISO, scopedTasks);
   const circadian = useMemo(() => getCircadianInfo(), []);
   const calInfo = useMemo(() => getIranianCalendarDayInfo(dateISO), [dateISO]);
 

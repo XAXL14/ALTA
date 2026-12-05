@@ -134,9 +134,11 @@ export function describeRRulePersian(rruleStr: string | null): string {
   return `ماهانه (روز ${toPersianDigits(parsed.monthDay)})`;
 }
 
+const occurrenceCache = new Map<string, Set<string>>();
+
 function getOccurrenceSetForRange(task: Task, rangeStartISO: string, rangeEndISO: string): Set<string> {
-  const result = new Set<string>();
   if (!task.rrule) {
+    const result = new Set<string>();
     if (task.dateISO && task.dateISO >= rangeStartISO && task.dateISO <= rangeEndISO) {
       result.add(task.dateISO);
     }
@@ -144,34 +146,45 @@ function getOccurrenceSetForRange(task: Task, rangeStartISO: string, rangeEndISO
   }
 
   const startBase = task.recurrenceStartISO || task.dateISO || rangeStartISO;
-  if (rangeEndISO < startBase) return result;
-  if (task.recurrenceEndISO && rangeStartISO > task.recurrenceEndISO) return result;
+  if (rangeEndISO < startBase) return new Set<string>();
+  if (task.recurrenceEndISO && rangeStartISO > task.recurrenceEndISO) return new Set<string>();
 
-  try {
-    const options = RRule.parseString(task.rrule);
-    options.dtstart = isoToUTCStart(startBase);
-    if (task.recurrenceEndISO) {
-      options.until = isoToUTCEnd(task.recurrenceEndISO);
-    }
-    const rule = new RRule(options);
-    const matches = rule.between(isoToUTCStart(rangeStartISO), isoToUTCEnd(rangeEndISO), true);
-    for (const dt of matches) {
-      result.add(utcDateToISO(dt));
-    }
-    if (task.overrides) {
-      for (const [overrideDate, ov] of Object.entries(task.overrides)) {
-        if (
-          overrideDate >= rangeStartISO &&
-          overrideDate <= rangeEndISO &&
-          ov.dateISO === overrideDate &&
-          !ov.skipped
-        ) {
-          result.add(overrideDate);
-        }
+  const cacheKey = `${task.rrule}|${startBase}|${task.recurrenceEndISO ?? ''}|${rangeStartISO}|${rangeEndISO}`;
+  let baseMatches = occurrenceCache.get(cacheKey);
+  if (!baseMatches) {
+    baseMatches = new Set<string>();
+    try {
+      const options = RRule.parseString(task.rrule);
+      options.dtstart = isoToUTCStart(startBase);
+      if (task.recurrenceEndISO) {
+        options.until = isoToUTCEnd(task.recurrenceEndISO);
       }
+      const rule = new RRule(options);
+      const matches = rule.between(isoToUTCStart(rangeStartISO), isoToUTCEnd(rangeEndISO), true);
+      for (const dt of matches) {
+        baseMatches.add(utcDateToISO(dt));
+      }
+      if (occurrenceCache.size > 2000) occurrenceCache.clear();
+      occurrenceCache.set(cacheKey, baseMatches);
+    } catch {
+      // Fallback gracefully on malformed rule
     }
-  } catch {
-    // Fallback gracefully on malformed rule
+  }
+
+  if (!task.overrides || Object.keys(task.overrides).length === 0) {
+    return baseMatches;
+  }
+
+  const result = new Set(baseMatches);
+  for (const [overrideDate, ov] of Object.entries(task.overrides)) {
+    if (
+      overrideDate >= rangeStartISO &&
+      overrideDate <= rangeEndISO &&
+      ov.dateISO === overrideDate &&
+      !ov.skipped
+    ) {
+      result.add(overrideDate);
+    }
   }
   return result;
 }

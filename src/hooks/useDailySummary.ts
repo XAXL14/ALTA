@@ -5,6 +5,8 @@ import { habitRepo } from '@/db/repositories/habitRepo';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
 import { getProjectedTasksForDate } from '@/engines/recurrenceEngine';
 import { useTasksForDateAndInbox } from '@/hooks/useScopedTasks';
+import { mergeTasksWithOptimistic, useOptimisticStore } from '@/store/useOptimisticStore';
+import type { Task } from '@/types/models';
 import { getTodayISO } from '@/utils/jalaliDate';
 
 export interface DailySummaryMetrics {
@@ -25,8 +27,20 @@ export interface DailySummaryMetrics {
   inboxPending: number;
 }
 
-export function useDailySummary(dateISO = getTodayISO()): DailySummaryMetrics {
-  const scopedTasks = useTasksForDateAndInbox(dateISO);
+export function useDailySummary(dateISO = getTodayISO(), prefetchedTasks?: Task[]): DailySummaryMetrics {
+  const patches = useOptimisticStore((s) => s.patches);
+  const queried = useTasksForDateAndInbox(dateISO, !prefetchedTasks);
+  const scopedTasks = useMemo(
+    () =>
+      prefetchedTasks
+        ? mergeTasksWithOptimistic(
+            prefetchedTasks,
+            patches,
+            (t) => Boolean(t.rrule || t.dateISO === dateISO || t.dateISO === null)
+          )
+        : queried,
+    [prefetchedTasks, patches, dateISO, queried]
+  );
   const habits = useLiveQuery(() => habitRepo.listActive(), [], []);
   const dayLogs = useLiveQuery(() => pomodoroRepo.listForRange(dateISO, dateISO), [dateISO], []);
   const settings = useLiveQuery(() => settingsRepo.get(), []);
