@@ -10,42 +10,70 @@ import {
   Volume2,
   VolumeX
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { CategoryBadge } from '@/components/common/CategoryBadge';
 import { Button, Input } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { useAppStore, type PomodoroMode } from '@/store/useAppStore';
+import { useTasksForDateAndInbox } from '@/hooks/useScopedTasks';
+import { usePomodoroStore, type PomodoroMode } from '@/store/usePomodoroStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import type { AmbientSoundMode } from '@/types/models';
 import { cn } from '@/utils/cn';
+import { getTodayISO } from '@/utils/jalaliDate';
 import { formatClockTimer, toPersianDigits } from '@/utils/persianDigits';
 
 export function ZenFocusView() {
-  const setActiveView = useAppStore((s) => s.setActiveView);
-  const pomoMode = useAppStore((s) => s.pomoMode);
-  const pomoStatus = useAppStore((s) => s.pomoStatus);
-  const pomoDurationMinutes = useAppStore((s) => s.pomoDurationMinutes);
-  const pomoRemainingMs = useAppStore((s) => s.pomoRemainingMs);
-  const pomoLinkedTaskId = useAppStore((s) => s.pomoLinkedTaskId);
-  const pomoAmbient = useAppStore((s) => s.pomoAmbient);
-
-  const setPomoMode = useAppStore((s) => s.setPomoMode);
-  const setPomoCustomMinutes = useAppStore((s) => s.setPomoCustomMinutes);
-  const setPomoLinkedTask = useAppStore((s) => s.setPomoLinkedTask);
-  const setPomoAmbient = useAppStore((s) => s.setPomoAmbient);
-  const startPomodoro = useAppStore((s) => s.startPomodoro);
-  const pausePomodoro = useAppStore((s) => s.pausePomodoro);
-  const resetPomodoro = useAppStore((s) => s.resetPomodoro);
-  const recordTaskMutation = useAppStore((s) => s.recordTaskMutation);
+  const setActiveView = useUiStore((s) => s.setActiveView);
+  const recordTaskMutation = useUndoStore((s) => s.recordTaskMutation);
+  const {
+    pomoMode,
+    pomoStatus,
+    pomoDurationMinutes,
+    pomoRemainingMs,
+    pomoLinkedTaskId,
+    pomoAmbient,
+    setPomoMode,
+    setPomoCustomMinutes,
+    setPomoLinkedTask,
+    setPomoAmbient,
+    startPomodoro,
+    pausePomodoro,
+    resetPomodoro
+  } = usePomodoroStore(
+    useShallow((s) => ({
+      pomoMode: s.pomoMode,
+      pomoStatus: s.pomoStatus,
+      pomoDurationMinutes: s.pomoDurationMinutes,
+      pomoRemainingMs: s.pomoRemainingMs,
+      pomoLinkedTaskId: s.pomoLinkedTaskId,
+      pomoAmbient: s.pomoAmbient,
+      setPomoMode: s.setPomoMode,
+      setPomoCustomMinutes: s.setPomoCustomMinutes,
+      setPomoLinkedTask: s.setPomoLinkedTask,
+      setPomoAmbient: s.setPomoAmbient,
+      startPomodoro: s.startPomodoro,
+      pausePomodoro: s.pausePomodoro,
+      resetPomodoro: s.resetPomodoro
+    }))
+  );
 
   const [customMins, setCustomMins] = useState(String(pomoDurationMinutes));
+  const todayISO = getTodayISO();
 
-  const tasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const tasks = useTasksForDateAndInbox(todayISO);
+  const linkedDirectTask = useLiveQuery(
+    () => (pomoLinkedTaskId ? taskRepo.getById(pomoLinkedTaskId) : Promise.resolve(null)),
+    [pomoLinkedTaskId],
+    null
+  );
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
 
   const activeTasks = useMemo(() => tasks.filter((t) => !t.completed), [tasks]);
   const linkedTask = useMemo(
-    () => tasks.find((t) => t.id === pomoLinkedTaskId) ?? null,
-    [tasks, pomoLinkedTaskId]
+    () => linkedDirectTask ?? tasks.find((t) => t.id === pomoLinkedTaskId) ?? null,
+    [linkedDirectTask, tasks, pomoLinkedTaskId]
   );
   const linkedCategory = useMemo(
     () => categories.find((c) => c.id === linkedTask?.categoryId),

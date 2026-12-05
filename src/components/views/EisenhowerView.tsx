@@ -14,7 +14,9 @@ import { Check, GripVertical } from 'lucide-react';
 import { CategoryBadge, hexToRgba } from '@/components/common/CategoryBadge';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { useAppStore } from '@/store/useAppStore';
+import { usePendingTasks } from '@/hooks/useScopedTasks';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import type { Category, Task } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatJalaliShort, getTodayISO } from '@/utils/jalaliDate';
@@ -197,17 +199,12 @@ function QuadrantDropBox({
 }
 
 export function EisenhowerView() {
-  const openEditTaskInspector = useAppStore((s) => s.openEditTaskInspector);
-  const recordTaskMutation = useAppStore((s) => s.recordTaskMutation);
+  const openEditTaskInspector = useUiStore((s) => s.openEditTaskInspector);
+  const recordTaskMutation = useUndoStore((s) => s.recordTaskMutation);
 
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const activeTasks = usePendingTasks(400);
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
-
-  const activeTasks = useMemo(
-    () => allTasks.filter((t) => !t.completed),
-    [allTasks]
-  );
 
   const grouped = useMemo(() => {
     const map: Record<QuadrantId, Task[]> = { q1: [], q2: [], q3: [], q4: [] };

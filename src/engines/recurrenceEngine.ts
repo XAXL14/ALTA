@@ -158,6 +158,18 @@ function getOccurrenceSetForRange(task: Task, rangeStartISO: string, rangeEndISO
     for (const dt of matches) {
       result.add(utcDateToISO(dt));
     }
+    if (task.overrides) {
+      for (const [overrideDate, ov] of Object.entries(task.overrides)) {
+        if (
+          overrideDate >= rangeStartISO &&
+          overrideDate <= rangeEndISO &&
+          ov.dateISO === overrideDate &&
+          !ov.skipped
+        ) {
+          result.add(overrideDate);
+        }
+      }
+    }
   } catch {
     // Fallback gracefully on malformed rule
   }

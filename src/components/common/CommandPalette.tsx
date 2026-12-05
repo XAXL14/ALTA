@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Command } from 'cmdk';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -17,9 +17,10 @@ import {
   Sun,
   Sunrise
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { useAppStore } from '@/store/useAppStore';
+import { useUiStore } from '@/store/useUiStore';
 import type { AppView } from '@/types/models';
 
 const VIEW_COMMANDS: Array<{ view: AppView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -34,18 +35,38 @@ const VIEW_COMMANDS: Array<{ view: AppView; label: string; icon: React.Component
 ];
 
 export function CommandPalette() {
-  const open = useAppStore((s) => s.commandPaletteOpen);
-  const setOpen = useAppStore((s) => s.setCommandPaletteOpen);
-  const setActiveView = useAppStore((s) => s.setActiveView);
-  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
-  const openEditTaskInspector = useAppStore((s) => s.openEditTaskInspector);
-  const setMorningPlanOpen = useAppStore((s) => s.setMorningPlanOpen);
-  const setShutdownOpen = useAppStore((s) => s.setShutdownOpen);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
-  const theme = useAppStore((s) => s.theme);
-  const setTheme = useAppStore((s) => s.setTheme);
+  const [query, setQuery] = useState('');
+  const {
+    open,
+    setOpen,
+    setActiveView,
+    openNewTaskInspector,
+    openEditTaskInspector,
+    setMorningPlanOpen,
+    setShutdownOpen,
+    setSettingsOpen,
+    theme,
+    setTheme
+  } = useUiStore(
+    useShallow((s) => ({
+      open: s.commandPaletteOpen,
+      setOpen: s.setCommandPaletteOpen,
+      setActiveView: s.setActiveView,
+      openNewTaskInspector: s.openNewTaskInspector,
+      openEditTaskInspector: s.openEditTaskInspector,
+      setMorningPlanOpen: s.setMorningPlanOpen,
+      setShutdownOpen: s.setShutdownOpen,
+      setSettingsOpen: s.setSettingsOpen,
+      theme: s.theme,
+      setTheme: s.setTheme
+    }))
+  );
 
-  const tasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const tasks = useLiveQuery(
+    () => (open ? taskRepo.searchTasks(query, 60) : Promise.resolve([])),
+    [open, query],
+    []
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -82,6 +103,8 @@ export function CommandPalette() {
             <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
             <Command.Input
               autoFocus
+              value={query}
+              onValueChange={setQuery}
               placeholder="جستجوی کار، تغییر نما یا اجرای دستور (Ctrl+K)..."
               className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none"
             />

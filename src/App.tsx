@@ -1,28 +1,56 @@
-import { Profiler, useEffect, useState } from 'react';
+import { lazy, Profiler, Suspense, useEffect, useState } from 'react';
 import { DirectionProvider } from '@radix-ui/react-direction';
+import { MotionConfig } from 'motion/react';
+import { useShallow } from 'zustand/react/shallow';
 import { CommandPalette } from '@/components/common/CommandPalette';
-import { DiagnosticsPanel } from '@/components/diagnostics/DiagnosticsPanel';
 import { AppShell } from '@/components/layout/AppShell';
-import { MorningPlanModal, ShutdownRitualModal } from '@/components/task/RitualModals';
 import { TaskInspectorDrawer } from '@/components/task/TaskInspectorDrawer';
 import { TooltipProvider } from '@/components/ui/primitives';
-import { AnalyticsView } from '@/components/views/AnalyticsView';
-import { DailyNotesView } from '@/components/views/DailyNotesView';
-import { EisenhowerView } from '@/components/views/EisenhowerView';
-import { HabitsView } from '@/components/views/HabitsView';
-import { MonthlyView } from '@/components/views/MonthlyView';
-import { SettingsModal } from '@/components/views/SettingsModal';
 import { TodayView } from '@/components/views/TodayView';
-import { WeeklyView } from '@/components/views/WeeklyView';
-import { ZenFocusView } from '@/components/views/ZenFocusView';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { seedInitialDatabaseIfEmpty } from '@/db/seed';
 import { runAutoRollover } from '@/engines/rolloverEngine';
-import { useAppStore } from '@/store/useAppStore';
+import { usePomodoroStore } from '@/store/usePomodoroStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import type { AppView } from '@/types/models';
 import { diagnostics } from '@/utils/diagnostics';
 import { getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
+
+const WeeklyView = lazy(() =>
+  import('@/components/views/WeeklyView').then((m) => ({ default: m.WeeklyView }))
+);
+const MonthlyView = lazy(() =>
+  import('@/components/views/MonthlyView').then((m) => ({ default: m.MonthlyView }))
+);
+const EisenhowerView = lazy(() =>
+  import('@/components/views/EisenhowerView').then((m) => ({ default: m.EisenhowerView }))
+);
+const ZenFocusView = lazy(() =>
+  import('@/components/views/ZenFocusView').then((m) => ({ default: m.ZenFocusView }))
+);
+const HabitsView = lazy(() =>
+  import('@/components/views/HabitsView').then((m) => ({ default: m.HabitsView }))
+);
+const DailyNotesView = lazy(() =>
+  import('@/components/views/DailyNotesView').then((m) => ({ default: m.DailyNotesView }))
+);
+const AnalyticsView = lazy(() =>
+  import('@/components/views/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const SettingsModal = lazy(() =>
+  import('@/components/views/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const DiagnosticsPanel = lazy(() =>
+  import('@/components/diagnostics/DiagnosticsPanel').then((m) => ({ default: m.DiagnosticsPanel }))
+);
+const MorningPlanModal = lazy(() =>
+  import('@/components/task/RitualModals').then((m) => ({ default: m.MorningPlanModal }))
+);
+const ShutdownRitualModal = lazy(() =>
+  import('@/components/task/RitualModals').then((m) => ({ default: m.ShutdownRitualModal }))
+);
 
 const SHORTCUT_VIEW_MAP: Record<string, AppView> = {
   '1': 'today',
@@ -44,59 +72,124 @@ function isTypingElement(target: EventTarget | null): boolean {
   );
 }
 
+function ViewFallbackSkeleton() {
+  return (
+    <div className="rounded-2xl bento-card p-6 animate-pulse flex flex-col gap-3 min-h-[260px]">
+      <div className="h-5 w-48 rounded-lg bg-[var(--bg-hover)]" />
+      <div className="h-3 w-72 rounded-lg bg-[var(--bg-hover)]" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2">
+        <div className="h-28 rounded-xl bg-[var(--bg-input)]" />
+        <div className="h-28 rounded-xl bg-[var(--bg-input)]" />
+        <div className="h-28 rounded-xl bg-[var(--bg-input)]" />
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const [ready, setReady] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
 
-  const activeView = useAppStore((s) => s.activeView);
-  const setActiveView = useAppStore((s) => s.setActiveView);
-  const setTheme = useAppStore((s) => s.setTheme);
-  const setDensity = useAppStore((s) => s.setDensity);
-  const syncPomodoroSettings = useAppStore((s) => s.syncPomodoroSettings);
-  const tickPomodoro = useAppStore((s) => s.tickPomodoro);
-  const pomoStatus = useAppStore((s) => s.pomoStatus);
-  const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
-  const commandPaletteOpen = useAppStore((s) => s.commandPaletteOpen);
-  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
-  const undo = useAppStore((s) => s.undo);
-  const redo = useAppStore((s) => s.redo);
-  const pushToast = useAppStore((s) => s.pushToast);
+  const {
+    activeView,
+    setActiveView,
+    setTheme,
+    setDensity,
+    setPerformanceMode,
+    resolvedPerformanceMode,
+    reportLowFps,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
+    openNewTaskInspector,
+    morningPlanOpen,
+    shutdownOpen,
+    settingsOpen
+  } = useUiStore(
+    useShallow((s) => ({
+      activeView: s.activeView,
+      setActiveView: s.setActiveView,
+      setTheme: s.setTheme,
+      setDensity: s.setDensity,
+      setPerformanceMode: s.setPerformanceMode,
+      resolvedPerformanceMode: s.resolvedPerformanceMode,
+      reportLowFps: s.reportLowFps,
+      commandPaletteOpen: s.commandPaletteOpen,
+      setCommandPaletteOpen: s.setCommandPaletteOpen,
+      openNewTaskInspector: s.openNewTaskInspector,
+      morningPlanOpen: s.morningPlanOpen,
+      shutdownOpen: s.shutdownOpen,
+      settingsOpen: s.settingsOpen
+    }))
+  );
 
-  // Boot sequence: seed -> auto-rollover -> hydrate settings
+  const { tickPomodoro, pomoStatus, syncPomodoroSettings } = usePomodoroStore(
+    useShallow((s) => ({
+      tickPomodoro: s.tickPomodoro,
+      pomoStatus: s.pomoStatus,
+      syncPomodoroSettings: s.syncPomodoroSettings
+    }))
+  );
+
+  const { undo, redo, pushToast } = useUndoStore(
+    useShallow((s) => ({
+      undo: s.undo,
+      redo: s.redo,
+      pushToast: s.pushToast
+    }))
+  );
+
+  // Boot sequence: mutex-safe StrictMode seed -> range rollover -> hydrate settings
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      await seedInitialDatabaseIfEmpty();
-      const rolledOverCount = await runAutoRollover(getTodayISO());
-      const settings = await settingsRepo.get();
-      if (cancelled) return;
+      try {
+        await seedInitialDatabaseIfEmpty();
+        const rolledOverCount = await runAutoRollover(getTodayISO());
+        const settings = await settingsRepo.get();
+        if (cancelled) return;
 
-      setTheme(settings.theme);
-      setDensity(settings.density);
-      syncPomodoroSettings({
-        work: settings.pomodoroWorkMinutes,
-        shortBreak: settings.pomodoroShortBreakMinutes,
-        longBreak: settings.pomodoroLongBreakMinutes,
-        ambient: settings.ambientSound,
-        chime: settings.soundChimeEnabled
-      });
+        setTheme(settings.theme);
+        setDensity(settings.density);
+        setPerformanceMode(settings.performanceMode ?? 'auto');
+        syncPomodoroSettings({
+          work: settings.pomodoroWorkMinutes,
+          shortBreak: settings.pomodoroShortBreakMinutes,
+          longBreak: settings.pomodoroLongBreakMinutes,
+          ambient: settings.ambientSound,
+          chime: settings.soundChimeEnabled
+        });
 
-      if (rolledOverCount > 0) {
-        pushToast(
-          `${toPersianDigits(rolledOverCount)} کار معوقه به برنامه امروز منتقل شد.`,
-          'warning'
-        );
+        if (rolledOverCount > 0) {
+          pushToast(
+            `${toPersianDigits(rolledOverCount)} کار معوقه به برنامه امروز منتقل شد.`,
+            'warning'
+          );
+        }
+      } catch (err) {
+        diagnostics.recordError(err instanceof Error ? err.message : 'Boot sequence error');
+      } finally {
+        if (!cancelled) setReady(true);
       }
-
-      setReady(true);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [pushToast, setDensity, setTheme, syncPomodoroSettings]);
+  }, [pushToast, setDensity, setPerformanceMode, setTheme, syncPomodoroSettings]);
 
-  // Drift-free Pomodoro interval
+  // Adaptive FPS watchdog: switches Auto -> performance if device drops below 35 FPS consistently
+  useEffect(() => {
+    diagnostics.startMonitoring();
+    const id = setInterval(() => {
+      const { fps, droppedFrames } = diagnostics.getSnapshot();
+      if (fps > 0 && fps < 35 && droppedFrames > 25) {
+        reportLowFps(true);
+      }
+    }, 3000);
+    return () => clearInterval(id);
+  }, [reportLowFps]);
+
+  // Drift-free Pomodoro interval isolated inside usePomodoroStore
   useEffect(() => {
     if (pomoStatus !== 'running') return;
     const id = setInterval(() => {
@@ -107,7 +200,6 @@ export function App() {
 
   // Global keyboard shortcuts (Ctrl+Shift+D, Ctrl+K, Ctrl+Z, Ctrl+Shift+Z, C, F, 1-6)
   useEffect(() => {
-    diagnostics.startMonitoring();
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
 
@@ -179,27 +271,36 @@ export function App() {
 
   return (
     <DirectionProvider dir="rtl">
-      <TooltipProvider delayDuration={250}>
-        <Profiler id={`view:${activeView}`} onRender={diagnostics.recordRender}>
-          <AppShell>
-            {activeView === 'today' && <TodayView />}
-            {activeView === 'weekly' && <WeeklyView />}
-            {activeView === 'monthly' && <MonthlyView />}
-            {activeView === 'eisenhower' && <EisenhowerView />}
-            {activeView === 'zen' && <ZenFocusView />}
-            {activeView === 'habits' && <HabitsView />}
-            {activeView === 'notes' && <DailyNotesView />}
-            {activeView === 'analytics' && <AnalyticsView />}
-          </AppShell>
-        </Profiler>
+      <MotionConfig reducedMotion={resolvedPerformanceMode === 'performance' ? 'always' : 'user'}>
+        <TooltipProvider delayDuration={250}>
+          <Profiler id={`view:${activeView}`} onRender={diagnostics.recordRender}>
+            <AppShell>
+              <Suspense fallback={<ViewFallbackSkeleton />}>
+                {activeView === 'today' && <TodayView />}
+                {activeView === 'weekly' && <WeeklyView />}
+                {activeView === 'monthly' && <MonthlyView />}
+                {activeView === 'eisenhower' && <EisenhowerView />}
+                {activeView === 'zen' && <ZenFocusView />}
+                {activeView === 'habits' && <HabitsView />}
+                {activeView === 'notes' && <DailyNotesView />}
+                {activeView === 'analytics' && <AnalyticsView />}
+              </Suspense>
+            </AppShell>
+          </Profiler>
 
-        <TaskInspectorDrawer />
-        <CommandPalette />
-        <MorningPlanModal />
-        <ShutdownRitualModal />
-        <SettingsModal onOpenDiagnostics={() => setDiagnosticsOpen(true)} />
-        <DiagnosticsPanel open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
-      </TooltipProvider>
+          <TaskInspectorDrawer />
+          <CommandPalette />
+
+          <Suspense fallback={null}>
+            {morningPlanOpen && <MorningPlanModal />}
+            {shutdownOpen && <ShutdownRitualModal />}
+            {settingsOpen && <SettingsModal onOpenDiagnostics={() => setDiagnosticsOpen(true)} />}
+            {diagnosticsOpen && (
+              <DiagnosticsPanel open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
+            )}
+          </Suspense>
+        </TooltipProvider>
+      </MotionConfig>
     </DirectionProvider>
   );
 }

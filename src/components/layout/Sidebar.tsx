@@ -19,14 +19,17 @@ import {
   Settings,
   Sun
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon } from '@/components/common/CategoryBadge';
 import { Button } from '@/components/ui/primitives';
+import { db } from '@/db/database';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { projectRepo } from '@/db/repositories/projectRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { db } from '@/db/database';
-import { useAppStore } from '@/store/useAppStore';
+import { useFilterStore } from '@/store/useFilterStore';
+import { usePomodoroStore } from '@/store/usePomodoroStore';
+import { useUiStore } from '@/store/useUiStore';
 import type { AppView } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
@@ -48,43 +51,118 @@ const NAV_ITEMS: Array<{
   { view: 'analytics', label: 'آمار و تحلیل', shortcut: '', icon: BarChart3 }
 ];
 
+function SidebarPomodoroMini({ onOpenZen }: { onOpenZen: () => void }) {
+  const { pomoStatus, pomoRemainingMs, pomoDurationMinutes, startPomodoro, pausePomodoro, resetPomodoro } =
+    usePomodoroStore(
+      useShallow((s) => ({
+        pomoStatus: s.pomoStatus,
+        pomoRemainingMs: s.pomoRemainingMs,
+        pomoDurationMinutes: s.pomoDurationMinutes,
+        startPomodoro: s.startPomodoro,
+        pausePomodoro: s.pausePomodoro,
+        resetPomodoro: s.resetPomodoro
+      }))
+    );
+
+  const progressPct = Math.min(
+    100,
+    Math.max(
+      0,
+      ((pomoDurationMinutes * 60000 - pomoRemainingMs) / Math.max(1, pomoDurationMinutes * 60000)) * 100
+    )
+  );
+
+  return (
+    <div className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-2.5 flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onOpenZen}
+          className="text-[11px] font-semibold text-indigo-300 hover:underline cursor-pointer"
+        >
+          حالت تمرکز ذن ↗
+        </button>
+        <span className="text-sm font-extrabold tabular-nums text-[var(--text-primary)]">
+          {formatClockTimer(pomoRemainingMs)}
+        </span>
+      </div>
+      <div className="h-1 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+        <div
+          className="h-full bg-gradient-to-r from-indigo-500 to-sky-400 transition-[width] duration-200"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+      <div className="flex items-center gap-1.5">
+        {pomoStatus === 'running' ? (
+          <Button size="sm" variant="secondary" className="flex-1 h-7 text-xs" onClick={pausePomodoro}>
+            <Pause className="w-3 h-3" />
+            توقف
+          </Button>
+        ) : (
+          <Button size="sm" variant="primary" className="flex-1 h-7 text-xs" onClick={startPomodoro}>
+            <Play className="w-3 h-3" />
+            شروع
+          </Button>
+        )}
+        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={resetPomodoro} aria-label="بازنشانی پومودورو">
+          <RotateCcw className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void }) {
-  const activeView = useAppStore((s) => s.activeView);
-  const setActiveView = useAppStore((s) => s.setActiveView);
-  const collapsed = useAppStore((s) => s.sidebarCollapsed);
-  const toggleSidebar = useAppStore((s) => s.toggleSidebar);
-  const activeCategoryFilterId = useAppStore((s) => s.activeCategoryFilterId);
-  const setActiveCategoryFilterId = useAppStore((s) => s.setActiveCategoryFilterId);
-  const activeProjectId = useAppStore((s) => s.activeProjectId);
-  const setActiveProjectId = useAppStore((s) => s.setActiveProjectId);
-  const activeSmartFilterRule = useAppStore((s) => s.activeSmartFilterRule);
-  const setActiveSmartFilterRule = useAppStore((s) => s.setActiveSmartFilterRule);
-  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
-  const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
-  const theme = useAppStore((s) => s.theme);
-  const setTheme = useAppStore((s) => s.setTheme);
+  const {
+    activeView,
+    setActiveView,
+    collapsed,
+    toggleSidebar,
+    openNewTaskInspector,
+    setCommandPaletteOpen,
+    setSettingsOpen,
+    theme,
+    setTheme
+  } = useUiStore(
+    useShallow((s) => ({
+      activeView: s.activeView,
+      setActiveView: s.setActiveView,
+      collapsed: s.sidebarCollapsed,
+      toggleSidebar: s.toggleSidebar,
+      openNewTaskInspector: s.openNewTaskInspector,
+      setCommandPaletteOpen: s.setCommandPaletteOpen,
+      setSettingsOpen: s.setSettingsOpen,
+      theme: s.theme,
+      setTheme: s.setTheme
+    }))
+  );
 
-  const pomoStatus = useAppStore((s) => s.pomoStatus);
-  const pomoRemainingMs = useAppStore((s) => s.pomoRemainingMs);
-  const pomoDurationMinutes = useAppStore((s) => s.pomoDurationMinutes);
-  const startPomodoro = useAppStore((s) => s.startPomodoro);
-  const pausePomodoro = useAppStore((s) => s.pausePomodoro);
-  const resetPomodoro = useAppStore((s) => s.resetPomodoro);
+  const {
+    activeCategoryFilterId,
+    setActiveCategoryFilterId,
+    activeProjectId,
+    setActiveProjectId,
+    activeSmartFilterRule,
+    setActiveSmartFilterRule
+  } = useFilterStore(
+    useShallow((s) => ({
+      activeCategoryFilterId: s.activeCategoryFilterId,
+      setActiveCategoryFilterId: s.setActiveCategoryFilterId,
+      activeProjectId: s.activeProjectId,
+      setActiveProjectId: s.setActiveProjectId,
+      activeSmartFilterRule: s.activeSmartFilterRule,
+      setActiveSmartFilterRule: s.setActiveSmartFilterRule
+    }))
+  );
 
+  const todayISO = getTodayISO();
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
   const projects = useLiveQuery(() => projectRepo.list(), [], []);
-  const tasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const sidebarCounts = useLiveQuery(() => taskRepo.getSidebarCounts(todayISO), [todayISO], null);
   const smartFilters = useLiveQuery(async () => {
     const all = await db.smartFilters.toArray();
     return all.filter((f) => !f.deletedAt);
   }, [], []);
-
-  const todayISO = getTodayISO();
-  const progressPct = Math.min(
-    100,
-    Math.max(0, ((pomoDurationMinutes * 60000 - pomoRemainingMs) / Math.max(1, pomoDurationMinutes * 60000)) * 100)
-  );
 
   const selectView = (v: AppView) => {
     setActiveView(v);
@@ -225,7 +303,7 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
               )}
             </div>
             {categories.map((cat) => {
-              const count = tasks.filter((t) => t.categoryId === cat.id && !t.completed).length;
+              const count = sidebarCounts?.categoryCounts[cat.id] ?? 0;
               const active = activeCategoryFilterId === cat.id;
               return (
                 <button
@@ -268,9 +346,9 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
               )}
             </div>
             {projects.map((proj) => {
-              const projTasks = tasks.filter((t) => t.projectId === proj.id);
-              const done = projTasks.filter((t) => t.completed).length;
-              const pct = projTasks.length > 0 ? Math.round((done / projTasks.length) * 100) : 0;
+              const total = sidebarCounts?.projectTotals[proj.id] ?? 0;
+              const done = sidebarCounts?.projectCompleted[proj.id] ?? 0;
+              const pct = total > 0 ? Math.round((done / total) * 100) : 0;
               const active = activeProjectId === proj.id;
               return (
                 <button
@@ -290,12 +368,12 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
                   <div className="flex items-center justify-between gap-2 w-full min-w-0">
                     <span className="truncate text-[var(--text-secondary)] font-medium">{proj.name}</span>
                     <span className="text-[10px] text-[var(--text-muted)] tabular-nums shrink-0">
-                      {toPersianDigits(done)}/{toPersianDigits(projTasks.length)}
+                      {toPersianDigits(done)}/{toPersianDigits(total)}
                     </span>
                   </div>
                   <div className="w-full h-1 rounded-full bg-[var(--bg-input)] overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all"
+                      className="h-full rounded-full transition-[width] duration-200"
                       style={{ width: `${pct}%`, backgroundColor: proj.color }}
                     />
                   </div>
@@ -348,44 +426,7 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
 
       {/* Persistent Compact Pomodoro Card + Utility Footer */}
       <div className="p-3 border-t border-[var(--border-hairline)] flex flex-col gap-2.5">
-        {!collapsed && (
-          <div className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-2.5 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => selectView('zen')}
-                className="text-[11px] font-semibold text-indigo-300 hover:underline cursor-pointer"
-              >
-                حالت تمرکز ذن ↗
-              </button>
-              <span className="text-sm font-extrabold tabular-nums text-[var(--text-primary)]">
-                {formatClockTimer(pomoRemainingMs)}
-              </span>
-            </div>
-            <div className="h-1 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-indigo-500 to-sky-400 transition-all"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <div className="flex items-center gap-1.5">
-              {pomoStatus === 'running' ? (
-                <Button size="sm" variant="secondary" className="flex-1 h-7 text-xs" onClick={pausePomodoro}>
-                  <Pause className="w-3 h-3" />
-                  توقف
-                </Button>
-              ) : (
-                <Button size="sm" variant="primary" className="flex-1 h-7 text-xs" onClick={startPomodoro}>
-                  <Play className="w-3 h-3" />
-                  شروع
-                </Button>
-              )}
-              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={resetPomodoro} aria-label="بازنشانی پومودورو">
-                <RotateCcw className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-          </div>
-        )}
+        {!collapsed && <SidebarPomodoroMini onOpenZen={() => selectView('zen')} />}
 
         <div className={cn('flex items-center gap-1.5', collapsed ? 'flex-col' : 'justify-between')}>
           <Button

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Activity, Download, FileText, Plus, Trash2, Upload } from 'lucide-react';
+import { Activity, Download, FileText, Gauge, Plus, Trash2, Upload } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { Button, Dialog, DialogContent, Input, Switch } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { exportImportRepo, settingsRepo } from '@/db/repositories/exportImportRepo';
 import { projectRepo } from '@/db/repositories/projectRepo';
-import { useAppStore } from '@/store/useAppStore';
-import type { CategoryIconName } from '@/types/models';
+import { usePomodoroStore } from '@/store/usePomodoroStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
+import type { CategoryIconName, PerformanceMode } from '@/types/models';
 import { getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
 
@@ -22,14 +25,22 @@ const ICON_OPTIONS: Array<{ value: CategoryIconName; label: string }> = [
 ];
 
 export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () => void }) {
-  const open = useAppStore((s) => s.settingsOpen);
-  const setOpen = useAppStore((s) => s.setSettingsOpen);
-  const theme = useAppStore((s) => s.theme);
-  const setTheme = useAppStore((s) => s.setTheme);
-  const density = useAppStore((s) => s.density);
-  const setDensity = useAppStore((s) => s.setDensity);
-  const syncPomodoroSettings = useAppStore((s) => s.syncPomodoroSettings);
-  const pushToast = useAppStore((s) => s.pushToast);
+  const { open, setOpen, theme, setTheme, density, setDensity, performanceMode, setPerformanceMode, resolvedPerformanceMode } =
+    useUiStore(
+      useShallow((s) => ({
+        open: s.settingsOpen,
+        setOpen: s.setSettingsOpen,
+        theme: s.theme,
+        setTheme: s.setTheme,
+        density: s.density,
+        setDensity: s.setDensity,
+        performanceMode: s.performanceMode,
+        setPerformanceMode: s.setPerformanceMode,
+        resolvedPerformanceMode: s.resolvedPerformanceMode
+      }))
+    );
+  const syncPomodoroSettings = usePomodoroStore((s) => s.syncPomodoroSettings);
+  const pushToast = useUndoStore((s) => s.pushToast);
 
   const settings = useLiveQuery(() => settingsRepo.get(), []);
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
@@ -183,6 +194,39 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
                 >
                   فشرده
                 </Button>
+              </div>
+            </div>
+
+            <div className="sm:col-span-2 flex flex-col gap-1.5 pt-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
+                  <Gauge className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>حالت رندر تطبیقی و عملکرد</span>
+                </span>
+                <span className="text-[11px] text-[var(--text-subtle)]">
+                  وضعیت فعال: {resolvedPerformanceMode === 'performance' ? 'عملکرد بالا (موشن سبک)' : 'کیفیت کامل'}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'auto', label: 'خودکار (تطبیقی)' },
+                    { id: 'quality', label: 'کیفیت حداکثری' },
+                    { id: 'performance', label: 'عملکرد حداکثری (بدون بلور)' }
+                  ] as Array<{ id: PerformanceMode; label: string }>
+                ).map((item) => (
+                  <Button
+                    key={item.id}
+                    size="sm"
+                    variant={performanceMode === item.id ? 'primary' : 'secondary'}
+                    onClick={() => {
+                      setPerformanceMode(item.id);
+                      void settingsRepo.update({ performanceMode: item.id });
+                    }}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
               </div>
             </div>
           </div>

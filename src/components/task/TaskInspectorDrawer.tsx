@@ -11,16 +11,17 @@ import {
   Trash2,
   X
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon, hexToRgba } from '@/components/common/CategoryBadge';
 import { JalaliDatePicker } from '@/components/common/JalaliDatePicker';
 import { Button, Input, Switch, Textarea } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { projectRepo } from '@/db/repositories/projectRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { buildRRuleString, parseRRuleSummary } from '@/engines/recurrenceEngine';
-import { getProjectedTasksForDate } from '@/engines/recurrenceEngine';
+import { buildRRuleString, getProjectedTasksForDate, parseRRuleSummary } from '@/engines/recurrenceEngine';
 import { findTimeConflict, minutesToTimeString, timeStringToMinutes } from '@/engines/timeBlockLayout';
-import { useAppStore } from '@/store/useAppStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import type { EnergyLevel, Subtask, TaskPriority, TimeOfDay } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { PERSIAN_WEEKDAYS_SAT_START, getJalaliParts, getTodayISO } from '@/utils/jalaliDate';
@@ -44,21 +45,28 @@ function build15MinSlots(): string[] {
 const TIME_SLOTS = build15MinSlots();
 
 export function TaskInspectorDrawer() {
-  const open = useAppStore((s) => s.inspectorOpen);
-  const taskId = useAppStore((s) => s.inspectorTaskId);
-  const defaultDateISO = useAppStore((s) => s.inspectorDefaultDateISO);
-  const defaultStartTime = useAppStore((s) => s.inspectorDefaultStartTime);
-  const closeInspector = useAppStore((s) => s.closeInspector);
-  const recordTaskMutation = useAppStore((s) => s.recordTaskMutation);
-  const pushToast = useAppStore((s) => s.pushToast);
+  const { open, taskId, defaultDateISO, defaultStartTime, closeInspector } = useUiStore(
+    useShallow((s) => ({
+      open: s.inspectorOpen,
+      taskId: s.inspectorTaskId,
+      defaultDateISO: s.inspectorDefaultDateISO,
+      defaultStartTime: s.inspectorDefaultStartTime,
+      closeInspector: s.closeInspector
+    }))
+  );
+  const { recordTaskMutation, pushToast } = useUndoStore(
+    useShallow((s) => ({
+      recordTaskMutation: s.recordTaskMutation,
+      pushToast: s.pushToast
+    }))
+  );
 
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
   const projects = useLiveQuery(() => projectRepo.list(), [], []);
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
-
-  const existingTask = useMemo(
-    () => (taskId ? allTasks.find((t) => t.id === taskId) ?? null : null),
-    [allTasks, taskId]
+  const existingTask = useLiveQuery(
+    () => (open && taskId ? taskRepo.getById(taskId) : Promise.resolve(null)),
+    [open, taskId],
+    null
   );
 
   const [title, setTitle] = useState('');
@@ -160,11 +168,17 @@ export function TaskInspectorDrawer() {
     return null;
   }, [isAllDay, startTime, endTime]);
 
+  const dateRangeTasks = useLiveQuery(
+    () => (open && dateISO ? taskRepo.listForDateRange(dateISO, dateISO) : Promise.resolve([])),
+    [open, dateISO],
+    []
+  );
+
   const conflictTask = useMemo(() => {
     if (isAllDay || !dateISO || !startTime || !endTime || timeValidationError) return null;
-    const dayTasks = getProjectedTasksForDate(allTasks, dateISO);
+    const dayTasks = getProjectedTasksForDate(dateRangeTasks, dateISO);
     return findTimeConflict(existingTask?.id ?? null, dateISO, startTime, endTime, dayTasks);
-  }, [allTasks, dateISO, endTime, existingTask?.id, isAllDay, startTime, timeValidationError]);
+  }, [dateRangeTasks, dateISO, endTime, existingTask?.id, isAllDay, startTime, timeValidationError]);
 
   const handleStartChange = (nextStart: string) => {
     setStartTime(nextStart);

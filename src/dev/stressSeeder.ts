@@ -1,4 +1,5 @@
 import { db } from '@/db/database';
+import { withTaskDerivedFields } from '@/db/normalizeTask';
 import { buildRRuleString } from '@/engines/recurrenceEngine';
 import type { DailyNote, EnergyLevel, Task, TaskPriority } from '@/types/models';
 import { addDaysISO, getTodayISO } from '@/utils/jalaliDate';
@@ -47,10 +48,11 @@ export async function seedStressDataset(): Promise<{
     const hasTime = i % 3 !== 0 && dateISO !== null;
     const startTime = hasTime ? `${String(hour).padStart(2, '0')}:00` : null;
     const endTime = hasTime ? `${String(hour + 1).padStart(2, '0')}:00` : null;
-    const completed = dayOffset < 0 ? i % 4 !== 0 : i % 7 === 0;
+    const completed = dayOffset < -1 ? true : dayOffset === -1 ? i % 3 !== 0 : i % 7 === 0;
 
-    tasksToInsert.push({
-      id: crypto.randomUUID(),
+    tasksToInsert.push(
+      withTaskDerivedFields({
+        id: crypto.randomUUID(),
       title: `${SAMPLE_TITLES[i % SAMPLE_TITLES.length]} (${toPersianDigits(i + 1)})`,
       description: `توضیحات آزمایشی برای کار شماره ${toPersianDigits(i + 1)} در تست فشار`,
       categoryId: catId,
@@ -88,7 +90,7 @@ export async function seedStressDataset(): Promise<{
       createdAt: now,
       updatedAt: now,
       deletedAt: null
-    });
+    }));
   }
 
   // 200 distinct RFC 5545 rrule master tasks
@@ -107,8 +109,9 @@ export async function seedStressDataset(): Promise<{
 
     const startISO = addDaysISO(todayISO, -((r % 60) + 1));
 
-    tasksToInsert.push({
-      id: crypto.randomUUID(),
+    tasksToInsert.push(
+      withTaskDerivedFields({
+        id: crypto.randomUUID(),
       title: `روال تکرارشونده آزمایشی ${toPersianDigits(r + 1)}`,
       description: 'قانون تکرار استاندارد برای تست عملکرد رندر و پروجکشن',
       categoryId: catId,
@@ -140,7 +143,7 @@ export async function seedStressDataset(): Promise<{
       createdAt: now,
       updatedAt: now,
       deletedAt: null
-    });
+    }));
   }
 
   // Seed 120 daily notes if missing for that date

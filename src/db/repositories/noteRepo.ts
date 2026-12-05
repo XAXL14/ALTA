@@ -1,15 +1,28 @@
 import { db } from '@/db/database';
 import type { DailyNote } from '@/types/models';
+import { measureDbQuery } from '@/utils/diagnostics';
 
 export const noteRepo = {
   async getByDate(dateISO: string): Promise<DailyNote | null> {
-    const found = await db.dailyNotes.where('dateISO').equals(dateISO).first();
-    return found && !found.deletedAt ? found : null;
+    return measureDbQuery(`notes.get(${dateISO})`, async () => {
+      const found = await db.dailyNotes.where('dateISO').equals(dateISO).first();
+      return found && !found.deletedAt ? found : null;
+    });
+  },
+
+  async listRecent(limit = 366): Promise<DailyNote[]> {
+    return measureDbQuery(`notes.listRecent(${limit})`, async () => {
+      return db.dailyNotes
+        .orderBy('dateISO')
+        .reverse()
+        .filter((n) => !n.deletedAt)
+        .limit(limit)
+        .toArray();
+    });
   },
 
   async listAll(): Promise<DailyNote[]> {
-    const all = await db.dailyNotes.toArray();
-    return all.filter((n) => !n.deletedAt).sort((a, b) => b.dateISO.localeCompare(a.dateISO));
+    return this.listRecent(1000);
   },
 
   async upsert(

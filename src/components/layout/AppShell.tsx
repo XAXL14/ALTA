@@ -12,10 +12,13 @@ import {
   Undo2,
   X
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { QuickInboxBar } from '@/components/layout/QuickInboxBar';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Button } from '@/components/ui/primitives';
-import { useAppStore } from '@/store/useAppStore';
+import { usePomodoroStore } from '@/store/usePomodoroStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import type { AppView } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { formatClockTimer } from '@/utils/persianDigits';
@@ -32,22 +35,51 @@ const MOBILE_NAV: Array<{
   { view: 'analytics', label: 'آمار', icon: BarChart3 }
 ];
 
+function MobilePomodoroChip({ onOpenZen }: { onOpenZen: () => void }) {
+  const { pomoRemainingMs, pomoStatus } = usePomodoroStore(
+    useShallow((s) => ({
+      pomoRemainingMs: s.pomoRemainingMs,
+      pomoStatus: s.pomoStatus
+    }))
+  );
+  return (
+    <button
+      type="button"
+      onClick={onOpenZen}
+      className={cn(
+        'md:hidden h-10 px-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs font-bold tabular-nums shrink-0 flex items-center gap-1 cursor-pointer',
+        pomoStatus === 'running' && 'border-indigo-400/50 text-indigo-300'
+      )}
+      aria-label="حالت تمرکز"
+    >
+      {formatClockTimer(pomoRemainingMs)}
+    </button>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
-  const activeView = useAppStore((s) => s.activeView);
-  const setActiveView = useAppStore((s) => s.setActiveView);
-  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
-  const undoStack = useAppStore((s) => s.undoStack);
-  const redoStack = useAppStore((s) => s.redoStack);
-  const undo = useAppStore((s) => s.undo);
-  const redo = useAppStore((s) => s.redo);
-  const toasts = useAppStore((s) => s.toasts);
-  const dismissToast = useAppStore((s) => s.dismissToast);
-  const density = useAppStore((s) => s.density);
-  const pomoRemainingMs = useAppStore((s) => s.pomoRemainingMs);
-  const pomoStatus = useAppStore((s) => s.pomoStatus);
+  const { activeView, setActiveView, openNewTaskInspector, setSettingsOpen, density } = useUiStore(
+    useShallow((s) => ({
+      activeView: s.activeView,
+      setActiveView: s.setActiveView,
+      openNewTaskInspector: s.openNewTaskInspector,
+      setSettingsOpen: s.setSettingsOpen,
+      density: s.density
+    }))
+  );
+
+  const { undoStack, redoStack, undo, redo, toasts, dismissToast } = useUndoStore(
+    useShallow((s) => ({
+      undoStack: s.undoStack,
+      redoStack: s.redoStack,
+      undo: s.undo,
+      redo: s.redo,
+      toasts: s.toasts,
+      dismissToast: s.dismissToast
+    }))
+  );
 
   const isZenMode = activeView === 'zen';
 
@@ -121,17 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveView('zen')}
-              className={cn(
-                'md:hidden h-10 px-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs font-bold tabular-nums shrink-0 flex items-center gap-1 cursor-pointer',
-                pomoStatus === 'running' && 'border-indigo-400/50 text-indigo-300'
-              )}
-              aria-label="حالت تمرکز"
-            >
-              {formatClockTimer(pomoRemainingMs)}
-            </button>
+            <MobilePomodoroChip onOpenZen={() => setActiveView('zen')} />
 
             <button
               type="button"

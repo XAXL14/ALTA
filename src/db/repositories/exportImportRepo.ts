@@ -1,4 +1,5 @@
 import { db } from '@/db/database';
+import { withTaskDerivedFields } from '@/db/normalizeTask';
 import type { AppSettings, PlannerBackupPayload } from '@/types/models';
 import { formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
@@ -8,11 +9,17 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const settingsRepo = {
   async get(): Promise<AppSettings> {
     const existing = await db.settings.get('singleton');
-    if (existing) return existing;
+    if (existing) {
+      return {
+        performanceMode: 'auto',
+        ...existing
+      };
+    }
     const fallback: AppSettings = {
       id: 'singleton',
       theme: 'dark',
       density: 'comfortable',
+      performanceMode: 'auto',
       dailyCapacityHours: 7,
       pomodoroWorkMinutes: 25,
       pomodoroShortBreakMinutes: 5,
@@ -122,25 +129,24 @@ export const exportImportRepo = {
 
         if (data.categories?.length) await db.categories.bulkPut(data.categories);
         if (data.projects?.length) await db.projects.bulkPut(data.projects);
-        if (data.tasks?.length) await db.tasks.bulkPut(data.tasks);
+        if (data.tasks?.length) await db.tasks.bulkPut(data.tasks.map(withTaskDerivedFields));
         if (data.habits?.length) await db.habits.bulkPut(data.habits);
         if (data.dailyNotes?.length) await db.dailyNotes.bulkPut(data.dailyNotes);
         if (data.pomodoroLogs?.length) await db.pomodoroLogs.bulkPut(data.pomodoroLogs);
         if (data.smartFilters?.length) await db.smartFilters.bulkPut(data.smartFilters);
-        if (data.settings) await db.settings.put({ ...data.settings, id: 'singleton' });
+        if (data.settings) await db.settings.put({ performanceMode: 'auto', ...data.settings, id: 'singleton' });
       }
     );
   },
 
   async exportMarkdownSummary(dateISO = getTodayISO()): Promise<string> {
-    const [categories, tasks, note] = await Promise.all([
+    const [categories, activeDayTasks, note] = await Promise.all([
       db.categories.toArray(),
-      db.tasks.toArray(),
+      db.tasks.where('dateISO').equals(dateISO).filter((t) => !t.deletedAt).toArray(),
       db.dailyNotes.where('dateISO').equals(dateISO).first()
     ]);
 
     const catMap = new Map(categories.map((c) => [c.id, c.name]));
-    const activeDayTasks = tasks.filter((t) => !t.deletedAt && t.dateISO === dateISO);
 
     const lines: string[] = [
       `# گزارش روزانه ALTA — ${formatJalaliFull(dateISO)}`,

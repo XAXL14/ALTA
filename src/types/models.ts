@@ -1,7 +1,10 @@
 export type TaskPriority = 'high' | 'medium' | 'low';
+export type TaskStatus = 'pending' | 'completed';
+export type TaskBucket = 'inbox' | 'scheduled' | 'recurring';
 export type EnergyLevel = 'deep' | 'medium' | 'light';
 export type TimeOfDay = 'day' | 'evening';
 export type AmbientSoundMode = 'silent' | 'brown_noise' | 'soft_rain';
+export type PerformanceMode = 'auto' | 'quality' | 'performance';
 export type AppView =
   | 'today'
   | 'weekly'
@@ -92,6 +95,8 @@ export interface Task extends BaseEntity {
   tags: string[];
   locationOrLink: string;
   completed: boolean;
+  status?: TaskStatus;
+  bucket?: TaskBucket;
   completedAt: string | null;
   rolloverCount: number;
   order: number;
@@ -140,6 +145,7 @@ export interface AppSettings {
   id: 'singleton';
   theme: 'dark' | 'light';
   density: 'comfortable' | 'compact';
+  performanceMode?: PerformanceMode;
   dailyCapacityHours: number;
   pomodoroWorkMinutes: number;
   pomodoroShortBreakMinutes: number;

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Award, CheckCircle2, Clock, Flame } from 'lucide-react';
 import {
@@ -18,17 +18,12 @@ import {
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { habitRepo } from '@/db/repositories/habitRepo';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
-import { taskRepo } from '@/db/repositories/taskRepo';
-import { buildYearlyContributionGrid, getHabitStats } from '@/engines/habitEngine';
-import { getProjectedTasksForDate } from '@/engines/recurrenceEngine';
+import { type AnalyticsBundleResult } from '@/engines/analyticsEngine';
+import { useTasksForRange } from '@/hooks/useScopedTasks';
 import { cn } from '@/utils/cn';
-import {
-  formatJalaliMonthDay,
-  getLastNDaysISO,
-  getTodayISO,
-  getWeekdayFull
-} from '@/utils/jalaliDate';
+import { addDaysISO, formatJalaliMonthDay, getTodayISO } from '@/utils/jalaliDate';
 import { formatMinutesPersian, toPersianDigits } from '@/utils/persianDigits';
+import { runWorkerAnalytics } from '@/workers/workerClient';
 
 interface CustomTooltipPayloadItem {
   name?: string;
@@ -73,16 +68,48 @@ function GlassRTLTooltip({
 
 export function AnalyticsView() {
   const todayISO = getTodayISO();
-  const last7Days = useMemo(() => getLastNDaysISO(7, todayISO), [todayISO]);
-  const startISO = last7Days[0];
-  const endISO = last7Days[6];
+  const startISO = useMemo(() => addDaysISO(todayISO, -6), [todayISO]);
+  const endISO = todayISO;
+  const yearStartISO = useMemo(() => addDaysISO(todayISO, -380), [todayISO]);
 
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const scopedTasks = useTasksForRange(yearStartISO, todayISO);
   const habits = useLiveQuery(() => habitRepo.listActive(), [], []);
-  const logs = useLiveQuery(() => pomodoroRepo.listActive(), [], []);
+  const logs = useLiveQuery(() => pomodoroRepo.listForRange(yearStartISO, todayISO), [yearStartISO, todayISO], []);
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+
+  const [bundle, setBundle] = useState<AnalyticsBundleResult>({
+    completionRate: 0,
+    completed7: 0,
+    planned7: 0,
+    totalFocusMinutes7: 0,
+    bestStreak: 0,
+    activeHabitCount: 0,
+    topCategoryId: null,
+    dailySeries: [],
+    categoryEstimateVsActual: [],
+    donutBreakdown: [],
+    donutTotalMinutes: 0,
+    yearlyGrid: []
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    void runWorkerAnalytics({
+      tasks: scopedTasks,
+      categories,
+      habits,
+      logs,
+      todayISO,
+      rangeDays: 7
+    }).then((res) => {
+      if (!cancelled) setBundle(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [scopedTasks, categories, habits, logs, todayISO]);
 
   const {
     completionRate,
@@ -91,97 +118,15 @@ export function AnalyticsView() {
     totalFocusMinutes7,
     bestStreak,
     activeHabitCount,
-    topCategory,
+    topCategoryId,
     dailySeries,
     categoryEstimateVsActual,
     donutBreakdown,
-    donutTotalMinutes
-  } = useMemo(() => {
-    let comp = 0;
-    let plan = 0;
-    const daily: Array<{ name: string; fullLabel: string; انجام‌شده: number; کل: number }> = [];
-    const estByCat = new Map<string, number>();
-    const doneCountByCat = new Map<string, number>();
+    donutTotalMinutes,
+    yearlyGrid
+  } = bundle;
 
-    for (const dayISO of last7Days) {
-      const dayTasks = getProjectedTasksForDate(allTasks, dayISO);
-      const done = dayTasks.filter((t) => t.completed);
-      comp += done.length;
-      plan += dayTasks.length;
-
-      daily.push({
-        name: getWeekdayFull(dayISO),
-        fullLabel: `${getWeekdayFull(dayISO)} (${formatJalaliMonthDay(dayISO)})`,
-        انجام‌شده: done.length,
-        کل: dayTasks.length
-      });
-
-      for (const t of dayTasks) {
-        estByCat.set(t.categoryId, (estByCat.get(t.categoryId) ?? 0) + t.estimatedMinutes);
-        if (t.completed) {
-          doneCountByCat.set(t.categoryId, (doneCountByCat.get(t.categoryId) ?? 0) + 1);
-        }
-      }
-    }
-
-    const logs7 = logs.filter((l) => l.dateISO >= startISO && l.dateISO <= endISO);
-    const actualByCat = new Map<string, number>();
-    let totalFocus = 0;
-
-    for (const l of logs7) {
-      totalFocus += l.minutes;
-      const cid = l.categoryId ?? categories[0]?.id;
-      if (cid) actualByCat.set(cid, (actualByCat.get(cid) ?? 0) + l.minutes);
-    }
-
-    let maxStreak = 0;
-    let activeHabits = 0;
-    for (const h of habits) {
-      const st = getHabitStats(h, todayISO);
-      if (st.currentStreak > 0) activeHabits += 1;
-      if (st.currentStreak > maxStreak) maxStreak = st.currentStreak;
-    }
-
-    const estVsAct = categories.map((cat) => ({
-      name: cat.name.split(' ')[0] ?? cat.name,
-      fullName: cat.name,
-      تخمینی: estByCat.get(cat.id) ?? 0,
-      واقعی: actualByCat.get(cat.id) ?? 0
-    }));
-
-    const useFocusForDonut = totalFocus > 0;
-    const sourceMap = useFocusForDonut ? actualByCat : doneCountByCat;
-    const rawDonut = categories
-      .map((cat) => ({
-        id: cat.id,
-        name: cat.name,
-        color: cat.color,
-        value: sourceMap.get(cat.id) ?? 0
-      }))
-      .filter((item) => item.value > 0);
-
-    const donutTotal = rawDonut.reduce((s, d) => s + d.value, 0);
-    const topItem = [...rawDonut].sort((a, b) => b.value - a.value)[0];
-
-    return {
-      completionRate: plan > 0 ? Math.round((comp / plan) * 100) : 0,
-      completed7: comp,
-      planned7: plan,
-      totalFocusMinutes7: totalFocus,
-      bestStreak: maxStreak,
-      activeHabitCount: activeHabits,
-      topCategory: topItem ? catMap.get(topItem.id) ?? null : null,
-      dailySeries: daily,
-      categoryEstimateVsActual: estVsAct,
-      donutBreakdown: rawDonut,
-      donutTotalMinutes: donutTotal
-    };
-  }, [allTasks, catMap, categories, endISO, habits, last7Days, logs, startISO, todayISO]);
-
-  const yearlyGrid = useMemo(
-    () => buildYearlyContributionGrid(habits, allTasks, logs, todayISO),
-    [habits, allTasks, logs, todayISO]
-  );
+  const topCategory = topCategoryId ? catMap.get(topCategoryId) ?? null : null;
 
   return (
     <div className="flex flex-col gap-5">

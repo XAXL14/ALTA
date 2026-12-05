@@ -1,4 +1,5 @@
 import { db } from '@/db/database';
+import { withTaskDerivedFields } from '@/db/normalizeTask';
 import { buildRRuleString } from '@/engines/recurrenceEngine';
 import type {
   AppSettings,
@@ -12,7 +13,17 @@ import type {
 } from '@/types/models';
 import { PERSIAN_WEEKDAYS_SAT_START, addDaysISO, getSatWeekIndex, getTodayISO } from '@/utils/jalaliDate';
 
-export async function seedInitialDatabaseIfEmpty(): Promise<boolean> {
+let seedInFlight: Promise<boolean> | null = null;
+
+export function seedInitialDatabaseIfEmpty(): Promise<boolean> {
+  if (seedInFlight) return seedInFlight;
+  seedInFlight = runSeedInitialDatabaseIfEmpty().finally(() => {
+    seedInFlight = null;
+  });
+  return seedInFlight;
+}
+
+async function runSeedInitialDatabaseIfEmpty(): Promise<boolean> {
   const existingCategories = await db.categories.count();
   if (existingCategories > 0) {
     return false;
@@ -626,6 +637,7 @@ export async function seedInitialDatabaseIfEmpty(): Promise<boolean> {
     id: 'singleton',
     theme: 'dark',
     density: 'comfortable',
+    performanceMode: 'auto',
     dailyCapacityHours: 7,
     pomodoroWorkMinutes: 25,
     pomodoroShortBreakMinutes: 5,
@@ -636,6 +648,9 @@ export async function seedInitialDatabaseIfEmpty(): Promise<boolean> {
     updatedAt: now
   };
 
+  const normalizedTasks = tasks.map(withTaskDerivedFields);
+
+  let inserted = false;
   await db.transaction(
     'rw',
     [
@@ -649,16 +664,21 @@ export async function seedInitialDatabaseIfEmpty(): Promise<boolean> {
       db.settings
     ],
     async () => {
+      if ((await db.categories.count()) > 0) {
+        inserted = false;
+        return;
+      }
       await db.categories.bulkAdd(categories);
       await db.projects.bulkAdd(projects);
-      await db.tasks.bulkAdd(tasks);
+      await db.tasks.bulkAdd(normalizedTasks);
       await db.habits.bulkAdd(habits);
-      await db.dailyNotes.bulkAdd(dailyNotes);
+      await db.dailyNotes.bulkPut(dailyNotes);
       await db.pomodoroLogs.bulkAdd(pomodoroLogs);
       await db.smartFilters.bulkAdd(smartFilters);
       await db.settings.put(settings);
+      inserted = true;
     }
   );
 
-  return true;
+  return inserted;
 }

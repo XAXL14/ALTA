@@ -22,7 +22,9 @@ import {
   Sun,
   Sunrise
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { hexToRgba } from '@/components/common/CategoryBadge';
+import { VirtualList } from '@/components/common/VirtualList';
 import { TaskCard } from '@/components/task/TaskCard';
 import { Button, Input } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
@@ -40,8 +42,12 @@ import {
   timeStringToMinutes,
   type PositionedTimeBlock
 } from '@/engines/timeBlockLayout';
-import { useAppStore } from '@/store/useAppStore';
-import type { Category, ProjectedTask } from '@/types/models';
+import { useTasksForDateAndInbox } from '@/hooks/useScopedTasks';
+import { useFilterStore } from '@/store/useFilterStore';
+import { usePomodoroStore } from '@/store/usePomodoroStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
+import type { Category, ProjectedTask, Task } from '@/types/models';
 import { cn } from '@/utils/cn';
 import { addDaysISO, formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
 import { formatMinutesPersian, toPersianDigits } from '@/utils/persianDigits';
@@ -201,28 +207,64 @@ function TimelineBlockItem({
 }
 
 export function TodayView() {
-  const selectedDateISO = useAppStore((s) => s.selectedDateISO);
-  const setSelectedDateISO = useAppStore((s) => s.setSelectedDateISO);
-  const activeCategoryFilterId = useAppStore((s) => s.activeCategoryFilterId);
-  const activeProjectId = useAppStore((s) => s.activeProjectId);
-  const activeSmartFilterRule = useAppStore((s) => s.activeSmartFilterRule);
-  const searchQuery = useAppStore((s) => s.searchQuery);
-  const setSearchQuery = useAppStore((s) => s.setSearchQuery);
-  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
-  const openEditTaskInspector = useAppStore((s) => s.openEditTaskInspector);
-  const setMorningPlanOpen = useAppStore((s) => s.setMorningPlanOpen);
-  const setShutdownOpen = useAppStore((s) => s.setShutdownOpen);
-  const setActiveView = useAppStore((s) => s.setActiveView);
-  const setPomoLinkedTask = useAppStore((s) => s.setPomoLinkedTask);
-  const startPomodoro = useAppStore((s) => s.startPomodoro);
-  const recordTaskMutation = useAppStore((s) => s.recordTaskMutation);
-  const pushToast = useAppStore((s) => s.pushToast);
+  const {
+    selectedDateISO,
+    setSelectedDateISO,
+    openNewTaskInspector,
+    openEditTaskInspector,
+    setMorningPlanOpen,
+    setShutdownOpen,
+    setActiveView
+  } = useUiStore(
+    useShallow((s) => ({
+      selectedDateISO: s.selectedDateISO,
+      setSelectedDateISO: s.setSelectedDateISO,
+      openNewTaskInspector: s.openNewTaskInspector,
+      openEditTaskInspector: s.openEditTaskInspector,
+      setMorningPlanOpen: s.setMorningPlanOpen,
+      setShutdownOpen: s.setShutdownOpen,
+      setActiveView: s.setActiveView
+    }))
+  );
+  const {
+    activeCategoryFilterId,
+    activeProjectId,
+    activeSmartFilterRule,
+    searchQuery,
+    setSearchQuery
+  } = useFilterStore(
+    useShallow((s) => ({
+      activeCategoryFilterId: s.activeCategoryFilterId,
+      activeProjectId: s.activeProjectId,
+      activeSmartFilterRule: s.activeSmartFilterRule,
+      searchQuery: s.searchQuery,
+      setSearchQuery: s.setSearchQuery
+    }))
+  );
+  const { setPomoLinkedTask, startPomodoro } = usePomodoroStore(
+    useShallow((s) => ({
+      setPomoLinkedTask: s.setPomoLinkedTask,
+      startPomodoro: s.startPomodoro
+    }))
+  );
+  const { recordTaskMutation, pushToast } = useUndoStore(
+    useShallow((s) => ({
+      recordTaskMutation: s.recordTaskMutation,
+      pushToast: s.pushToast
+    }))
+  );
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const allTasks = useTasksForDateAndInbox(selectedDateISO);
   const settings = useLiveQuery(() => settingsRepo.get(), []);
+  const completedArchive =
+    useLiveQuery(
+      () => (archiveOpen ? taskRepo.listCompletedPaginated(0, 500) : Promise.resolve([] as Task[])),
+      [archiveOpen]
+    ) ?? [];
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const todayISO = getTodayISO();
@@ -638,6 +680,36 @@ export function TodayView() {
               </div>
               {inboxTasks.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">تمام کارها زمان‌بندی شده‌اند.</p>
+              ) : inboxTasks.length > 40 ? (
+                <VirtualList
+                  items={inboxTasks}
+                  estimateSize={52}
+                  className="max-h-72 pe-1"
+                  getItemKey={(t) => t.id}
+                  renderItem={(t) => (
+                    <div className="pb-2">
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/60 px-3 py-2 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditTaskInspector(t.id)}
+                          className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 text-start cursor-pointer hover:text-indigo-300"
+                        >
+                          {t.title}
+                        </button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={async () => {
+                            const res = await taskRepo.update(t.id, { dateISO: selectedDateISO });
+                            if (res) recordTaskMutation('کار به امروز منتقل شد', res);
+                          }}
+                        >
+                          زمان‌بندی برای این روز
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                />
               ) : (
                 <div className="flex flex-col gap-2">
                   {inboxTasks.map((t) => (
@@ -666,6 +738,45 @@ export function TodayView() {
                   ))}
                 </div>
               )}
+
+              <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[var(--text-muted)]">
+                    آرشیو کارهای تکمیل‌شده (تاریخچه)
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => setArchiveOpen((o) => !o)}>
+                    {archiveOpen ? 'بستن آرشیو' : 'مشاهده آرشیو'}
+                  </Button>
+                </div>
+                {archiveOpen && (
+                  completedArchive.length === 0 ? (
+                    <p className="text-xs text-[var(--text-subtle)]">هنوز کار تکمیل‌شده‌ای ثبت نشده است.</p>
+                  ) : (
+                    <VirtualList
+                      items={completedArchive}
+                      estimateSize={52}
+                      className="max-h-64 pe-1"
+                      getItemKey={(t) => t.id}
+                      renderItem={(t) => (
+                        <div className="pb-1.5">
+                          <div className="archive-card flex items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-input)] px-3 py-2 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => openEditTaskInspector(t.id)}
+                              className="text-xs text-[var(--text-secondary)] truncate text-start cursor-pointer hover:text-[var(--text-primary)] line-through"
+                            >
+                              {t.title}
+                            </button>
+                            <span className="text-[10px] text-[var(--text-subtle)] tabular-nums shrink-0">
+                              {t.dateISO ?? 'صندوق'}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    />
+                  )
+                )}
+              </div>
             </section>
           </div>
 

@@ -6,22 +6,27 @@ import { noteRepo } from '@/db/repositories/noteRepo';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
 import { getProjectedTasksForDate } from '@/engines/recurrenceEngine';
-import { useAppStore } from '@/store/useAppStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import { cn } from '@/utils/cn';
 import { addDaysISO, formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
 import { formatMinutesPersian, toPersianDigits } from '@/utils/persianDigits';
 
 export function MorningPlanModal() {
-  const open = useAppStore((s) => s.morningPlanOpen);
-  const setOpen = useAppStore((s) => s.setMorningPlanOpen);
-  const pushToast = useAppStore((s) => s.pushToast);
+  const open = useUiStore((s) => s.morningPlanOpen);
+  const setOpen = useUiStore((s) => s.setMorningPlanOpen);
+  const pushToast = useUndoStore((s) => s.pushToast);
 
   const todayISO = getTodayISO();
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
-  const inboxTasks = allTasks.filter((t) => !t.rrule && !t.dateISO && !t.completed);
-  const todayTasks = getProjectedTasksForDate(allTasks, todayISO);
+  const scopedTasks = useLiveQuery(
+    () => (open ? taskRepo.listForDateAndInbox(todayISO) : Promise.resolve([])),
+    [open, todayISO],
+    []
+  );
+  const inboxTasks = scopedTasks.filter((t) => !t.rrule && !t.dateISO && !t.completed);
+  const todayTasks = getProjectedTasksForDate(scopedTasks, todayISO);
   const top3Count = todayTasks.filter((t) => t.isTop3).length;
   const totalEstimatedMins = todayTasks
     .filter((t) => !t.completed)
@@ -172,9 +177,9 @@ export function MorningPlanModal() {
 }
 
 export function ShutdownRitualModal() {
-  const open = useAppStore((s) => s.shutdownOpen);
-  const setOpen = useAppStore((s) => s.setShutdownOpen);
-  const pushToast = useAppStore((s) => s.pushToast);
+  const open = useUiStore((s) => s.shutdownOpen);
+  const setOpen = useUiStore((s) => s.setShutdownOpen);
+  const pushToast = useUndoStore((s) => s.pushToast);
 
   const todayISO = getTodayISO();
   const tomorrowISO = addDaysISO(todayISO, 1);
@@ -183,15 +188,21 @@ export function ShutdownRitualModal() {
   const [mood, setMood] = useState<1 | 2 | 3 | 4 | 5>(4);
   const [reflection, setReflection] = useState('');
 
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
-  const logs = useLiveQuery(() => pomodoroRepo.listActive(), [], []);
+  const scopedTasks = useLiveQuery(
+    () => (open ? taskRepo.listForDateRange(todayISO, todayISO) : Promise.resolve([])),
+    [open, todayISO],
+    []
+  );
+  const logs = useLiveQuery(
+    () => (open ? pomodoroRepo.listForRange(todayISO, todayISO) : Promise.resolve([])),
+    [open, todayISO],
+    []
+  );
 
-  const todayTasks = getProjectedTasksForDate(allTasks, todayISO);
+  const todayTasks = getProjectedTasksForDate(scopedTasks, todayISO);
   const completedCount = todayTasks.filter((t) => t.completed).length;
   const unfinishedNonRecurring = todayTasks.filter((t) => !t.completed && !t.isRecurring);
-  const focusMinutesToday = logs
-    .filter((l) => l.dateISO === todayISO)
-    .reduce((sum, l) => sum + l.minutes, 0);
+  const focusMinutesToday = logs.reduce((sum, l) => sum + l.minutes, 0);
 
   const handleMoveAllTomorrow = async () => {
     for (const t of unfinishedNonRecurring) {

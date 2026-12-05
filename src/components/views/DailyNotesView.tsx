@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, Eye, Link2, NotebookPen, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Link2, NotebookPen, Pencil, Search } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { JalaliDatePicker } from '@/components/common/JalaliDatePicker';
-import { Button, Popover, PopoverContent, PopoverTrigger, Textarea } from '@/components/ui/primitives';
+import { VirtualList } from '@/components/common/VirtualList';
+import { Button, Input, Popover, PopoverContent, PopoverTrigger, Textarea } from '@/components/ui/primitives';
 import { noteRepo } from '@/db/repositories/noteRepo';
-import { taskRepo } from '@/db/repositories/taskRepo';
-import { useAppStore } from '@/store/useAppStore';
+import { useTasksForDateAndInbox } from '@/hooks/useScopedTasks';
+import { useUiStore } from '@/store/useUiStore';
 import type { DailyNote } from '@/types/models';
 import { cn } from '@/utils/cn';
-import { addDaysISO, formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
+import { addDaysISO, formatJalaliFull, formatJalaliShort, getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
 
 const MOOD_LABELS: Record<DailyNote['mood'], string> = {
@@ -134,17 +136,23 @@ function renderInlineTokens(
 }
 
 export function DailyNotesView() {
-  const selectedDateISO = useAppStore((s) => s.selectedDateISO);
-  const setSelectedDateISO = useAppStore((s) => s.setSelectedDateISO);
-  const openEditTaskInspector = useAppStore((s) => s.openEditTaskInspector);
+  const { selectedDateISO, setSelectedDateISO, openEditTaskInspector } = useUiStore(
+    useShallow((s) => ({
+      selectedDateISO: s.selectedDateISO,
+      setSelectedDateISO: s.setSelectedDateISO,
+      openEditTaskInspector: s.openEditTaskInspector
+    }))
+  );
 
   const note = useLiveQuery(() => noteRepo.getByDate(selectedDateISO), [selectedDateISO]);
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const recentNotes = useLiveQuery(() => noteRepo.listRecent(400), [], []);
+  const scopedTasks = useTasksForDateAndInbox(selectedDateISO);
 
   const [content, setContent] = useState('');
   const [mood, setMood] = useState<DailyNote['mood']>(3);
   const [linkedTaskIds, setLinkedTaskIds] = useState<string[]>([]);
   const [previewMode, setPreviewMode] = useState(false);
+  const [archiveSearch, setArchiveSearch] = useState('');
 
   useEffect(() => {
     setContent(note?.content ?? '');
@@ -152,7 +160,15 @@ export function DailyNotesView() {
     setLinkedTaskIds(note?.linkedTaskIds ?? []);
   }, [note?.id, selectedDateISO]);
 
-  const taskMap = useMemo(() => new Map(allTasks.map((t) => [t.id, t.title])), [allTasks]);
+  const taskMap = useMemo(() => new Map(scopedTasks.map((t) => [t.id, t.title])), [scopedTasks]);
+
+  const filteredNotes = useMemo(() => {
+    const q = archiveSearch.trim().toLowerCase();
+    if (!q) return recentNotes;
+    return recentNotes.filter(
+      (n) => n.content.toLowerCase().includes(q) || n.dateISO.includes(q) || formatJalaliShort(n.dateISO).includes(q)
+    );
+  }, [recentNotes, archiveSearch]);
 
   const handleContentChange = (nextContent: string) => {
     setContent(nextContent);
@@ -178,12 +194,12 @@ export function DailyNotesView() {
   };
 
   return (
-    <div className="flex flex-col gap-5 max-w-4xl mx-auto">
+    <div className="flex flex-col gap-5 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold flex items-center gap-2">
             <NotebookPen className="w-5 h-5 text-indigo-400" />
-            <span>یادداشت روزانه</span>
+            <span>یادداشت روزانه و آرشیو</span>
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">{formatJalaliFull(selectedDateISO)}</p>
         </div>
@@ -220,7 +236,65 @@ export function DailyNotesView() {
         </div>
       </div>
 
-      <section className="rounded-2xl bento-card p-5 flex flex-col gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Virtualized Notes Archive (120+ items smooth 60fps) */}
+        <aside className="lg:col-span-4 rounded-2xl bento-card p-3.5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-bold text-[var(--text-primary)]">
+              آرشیو یادداشت‌ها ({toPersianDigits(filteredNotes.length)})
+            </h2>
+          </div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute start-2.5 top-2.5" />
+            <Input
+              value={archiveSearch}
+              onChange={(e) => setArchiveSearch(e.target.value)}
+              placeholder="جستجو در آرشیو یادداشت‌ها..."
+              className="ps-8 h-8 text-xs"
+            />
+          </div>
+          {filteredNotes.length === 0 ? (
+            <p className="text-xs text-[var(--text-subtle)] py-6 text-center">یادداشتی یافت نشد.</p>
+          ) : (
+            <VirtualList
+              items={filteredNotes}
+              estimateSize={74}
+              className="h-[360px] lg:h-[420px] pe-1"
+              getItemKey={(n) => n.id}
+              renderItem={(item) => {
+                const active = item.dateISO === selectedDateISO;
+                return (
+                  <div className="pb-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDateISO(item.dateISO)}
+                      className={cn(
+                        'archive-card w-full rounded-xl border p-2.5 text-start flex flex-col gap-1 transition-colors cursor-pointer',
+                        active
+                          ? 'border-indigo-500/45 bg-indigo-500/12'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-input)] hover:bg-[var(--bg-hover)]'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[var(--text-primary)] tabular-nums">
+                          {formatJalaliShort(item.dateISO)}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
+                          حس: {toPersianDigits(item.mood)}/۵
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] truncate">
+                        {item.content.replace(/\s+/g, ' ').trim() || 'بدون متن'}
+                      </p>
+                    </button>
+                  </div>
+                );
+              }}
+            />
+          )}
+        </aside>
+
+        <section className="lg:col-span-8 rounded-2xl bento-card p-5 flex flex-col gap-4">
         {/* Toolbar: Mood + @task linker + Edit/Preview */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-2 flex-wrap">
@@ -259,7 +333,7 @@ export function DailyNotesView() {
                   <span className="text-[11px] font-semibold text-[var(--text-muted)] px-1 pb-1">
                     انتخاب کار برای ارجاع در یادداشت
                   </span>
-                  {allTasks.slice(0, 20).map((t) => (
+                  {scopedTasks.slice(0, 20).map((t) => (
                     <button
                       key={t.id}
                       type="button"
@@ -302,7 +376,8 @@ export function DailyNotesView() {
           <span>پشتیبانی از # تیتر، **پررنگ**، - لیست، &gt; نقل‌قول و ارجاع @کار</span>
           <span className="tabular-nums">کلید ذخیره‌سازی میلادی: {selectedDateISO}</span>
         </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

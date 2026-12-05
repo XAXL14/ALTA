@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight, Clock, Plus } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon, hexToRgba } from '@/components/common/CategoryBadge';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
-import { taskRepo } from '@/db/repositories/taskRepo';
-import { getProjectedTasksForRange } from '@/engines/recurrenceEngine';
-import { useAppStore } from '@/store/useAppStore';
+import { useTasksForRange } from '@/hooks/useScopedTasks';
+import { useFilterStore } from '@/store/useFilterStore';
+import { useUiStore } from '@/store/useUiStore';
 import type { Category, ProjectedTask } from '@/types/models';
 import { cn } from '@/utils/cn';
 import {
@@ -21,6 +22,7 @@ import {
   jalaliPartsToISO
 } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
+import { runWorkerProjectRange } from '@/workers/workerClient';
 
 function CalendarLabelPill({
   task,
@@ -67,34 +69,57 @@ export function MonthlyView() {
   const todayISO = getTodayISO();
   const todayParts = getJalaliParts(todayISO);
 
-  const storedJy = useAppStore((s) => s.monthlyJy);
-  const storedJm = useAppStore((s) => s.monthlyJm);
-  const setMonthlyPeriod = useAppStore((s) => s.setMonthlyPeriod);
-  const setSelectedDateISO = useAppStore((s) => s.setSelectedDateISO);
-  const setActiveView = useAppStore((s) => s.setActiveView);
-  const openEditTaskInspector = useAppStore((s) => s.openEditTaskInspector);
-  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
-  const visibleCats = useAppStore((s) => s.calendarVisibleCategories);
-  const toggleCalendarCategory = useAppStore((s) => s.toggleCalendarCategory);
-  const resetCalendarCategories = useAppStore((s) => s.resetCalendarCategories);
+  const {
+    storedJy,
+    storedJm,
+    setMonthlyPeriod,
+    setSelectedDateISO,
+    setActiveView,
+    openEditTaskInspector,
+    openNewTaskInspector
+  } = useUiStore(
+    useShallow((s) => ({
+      storedJy: s.monthlyJy,
+      storedJm: s.monthlyJm,
+      setMonthlyPeriod: s.setMonthlyPeriod,
+      setSelectedDateISO: s.setSelectedDateISO,
+      setActiveView: s.setActiveView,
+      openEditTaskInspector: s.openEditTaskInspector,
+      openNewTaskInspector: s.openNewTaskInspector
+    }))
+  );
+  const { visibleCats, toggleCalendarCategory, resetCalendarCategories } = useFilterStore(
+    useShallow((s) => ({
+      visibleCats: s.calendarVisibleCategories,
+      toggleCalendarCategory: s.toggleCalendarCategory,
+      resetCalendarCategories: s.resetCalendarCategories
+    }))
+  );
 
   const viewJy = storedJy ?? todayParts.jy;
   const viewJm = storedJm ?? todayParts.jm;
-
-  const categories = useLiveQuery(() => categoryRepo.list(), [], []);
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
-  const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
-  const allCatIds = useMemo(() => categories.map((c) => c.id), [categories]);
 
   const monthDaysCount = getJalaliMonthDaysCount(viewJy, viewJm);
   const firstDayISO = jalaliPartsToISO(viewJy, viewJm, 1);
   const lastDayISO = jalaliPartsToISO(viewJy, viewJm, monthDaysCount);
   const leadingEmpty = getSatWeekIndex(firstDayISO);
 
-  const rangeMap = useMemo(
-    () => getProjectedTasksForRange(allTasks, firstDayISO, lastDayISO),
-    [allTasks, firstDayISO, lastDayISO]
-  );
+  const categories = useLiveQuery(() => categoryRepo.list(), [], []);
+  const scopedTasks = useTasksForRange(firstDayISO, lastDayISO);
+  const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const allCatIds = useMemo(() => categories.map((c) => c.id), [categories]);
+
+  const [rangeMap, setRangeMap] = useState<Map<string, ProjectedTask[]>>(() => new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    void runWorkerProjectRange(scopedTasks, firstDayISO, lastDayISO).then((map) => {
+      if (!cancelled) setRangeMap(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [scopedTasks, firstDayISO, lastDayISO]);
 
   const stepMonth = (delta: number) => {
     let m = viewJm + delta;

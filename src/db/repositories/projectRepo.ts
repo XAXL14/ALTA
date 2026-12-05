@@ -1,10 +1,13 @@
 import { db } from '@/db/database';
 import type { Project } from '@/types/models';
+import { measureDbQuery } from '@/utils/diagnostics';
 
 export const projectRepo = {
   async list(): Promise<Project[]> {
-    const all = await db.projects.toArray();
-    return all.filter((p) => !p.deletedAt);
+    return measureDbQuery('projects.list', async () => {
+      const all = await db.projects.toArray();
+      return all.filter((p) => !p.deletedAt);
+    });
   },
 
   async create(input: {

@@ -1,4 +1,6 @@
 import { db } from '@/db/database';
+import { withTaskDerivedFields } from '@/db/normalizeTask';
+import { useOptimisticStore } from '@/store/useOptimisticStore';
 import type { Subtask, Task, TaskOverride } from '@/types/models';
 import { measureDbQuery } from '@/utils/diagnostics';
 import { getTodayISO } from '@/utils/jalaliDate';
@@ -32,6 +34,58 @@ export interface TaskMutationResult {
   before: Task | null;
 }
 
+export interface SidebarCountsSnapshot {
+  inboxPending: number;
+  todayPending: number;
+  under15m: number;
+  rolloverGt2: number;
+  deepFocus: number;
+  highPriority: number;
+  unscheduled: number;
+  categoryCounts: Record<string, number>;
+  projectCounts: Record<string, number>;
+  projectTotals: Record<string, number>;
+  projectCompleted: Record<string, number>;
+}
+
+const pendingBatch = new Map<string, Task>();
+let batchTimer: ReturnType<typeof setTimeout> | null = null;
+let inflightResolvers: Array<{ resolve: () => void; reject: (err: unknown) => void }> = [];
+
+function notifyDbError(message: string): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('alta:db-error', { detail: message }));
+  }
+}
+
+function scheduleOptimisticCleanup(ids: string[]): void {
+  setTimeout(() => {
+    useOptimisticStore.getState().clearOptimistic(ids);
+  }, 150);
+}
+
+async function flushPendingBatch(): Promise<void> {
+  if (batchTimer) {
+    clearTimeout(batchTimer);
+    batchTimer = null;
+  }
+  if (pendingBatch.size === 0) return;
+  const items = Array.from(pendingBatch.values());
+  const resolvers = inflightResolvers;
+  pendingBatch.clear();
+  inflightResolvers = [];
+
+  try {
+    await db.transaction('rw', db.tasks, async () => {
+      await db.tasks.bulkPut(items);
+    });
+    scheduleOptimisticCleanup(items.map((t) => t.id));
+    for (const r of resolvers) r.resolve();
+  } catch (err) {
+    for (const r of resolvers) r.reject(err);
+  }
+}
+
 export const taskRepo = {
   async listActive(): Promise<Task[]> {
     return measureDbQuery('tasks.listActive', async () => {
@@ -40,20 +94,212 @@ export const taskRepo = {
     });
   },
 
+  async listForDateRange(startISO: string, endISO: string): Promise<Task[]> {
+    return measureDbQuery(`tasks.range(${startISO}..${endISO})`, async () => {
+      const [scheduled, recurring] = await Promise.all([
+        db.tasks
+          .where('dateISO')
+          .between(startISO, endISO, true, true)
+          .filter((t) => !t.deletedAt && !t.rrule)
+          .toArray(),
+        db.tasks
+          .where('rrule')
+          .above('')
+          .filter((t) => !t.deletedAt)
+          .toArray()
+      ]);
+
+      const byId = new Map<string, Task>();
+      for (const t of scheduled) byId.set(t.id, t);
+      for (const r of recurring) byId.set(r.id, r);
+      return Array.from(byId.values());
+    });
+  },
+
+  async listInbox(): Promise<Task[]> {
+    return measureDbQuery('tasks.listInbox', async () => {
+      const indexed = await db.tasks
+        .where('bucket')
+        .equals('inbox')
+        .filter((t) => !t.deletedAt && !t.rrule && t.dateISO === null)
+        .toArray();
+      if (indexed.length > 0) return indexed;
+      // Legacy v1 fallback without bucket property
+      const pendingFallback = await db.tasks
+        .where('dateISO')
+        .aboveOrEqual('9999') // empty quickly if indexed cleanly
+        .count()
+        .catch(() => 0);
+      void pendingFallback;
+      const legacy = await db.tasks
+        .filter((t) => !t.deletedAt && !t.rrule && t.dateISO === null && t.bucket === undefined)
+        .toArray();
+      return legacy;
+    });
+  },
+
+  async listForDateAndInbox(dateISO: string): Promise<Task[]> {
+    return this.listForRangeAndInbox(dateISO, dateISO);
+  },
+
+  async listForRangeAndInbox(startISO: string, endISO: string): Promise<Task[]> {
+    const [ranged, inbox] = await Promise.all([
+      this.listForDateRange(startISO, endISO),
+      this.listInbox()
+    ]);
+    const byId = new Map<string, Task>();
+    for (const t of ranged) byId.set(t.id, t);
+    for (const t of inbox) byId.set(t.id, t);
+    return Array.from(byId.values());
+  },
+
+  async listPendingActive(limit = 500): Promise<Task[]> {
+    return measureDbQuery(`tasks.listPending(${limit})`, async () => {
+      const rows = await db.tasks
+        .where('status')
+        .equals('pending')
+        .filter((t) => !t.deletedAt)
+        .limit(limit)
+        .toArray();
+      if (rows.length > 0) return rows;
+      return db.tasks
+        .filter((t) => !t.deletedAt && !t.completed)
+        .limit(limit)
+        .toArray();
+    });
+  },
+
+  async listCompletedPaginated(offset: number, limit: number, query = ''): Promise<Task[]> {
+    return measureDbQuery('tasks.listCompleted', async () => {
+      const q = query.trim().toLowerCase();
+      const rows = await db.tasks
+        .where('status')
+        .equals('completed')
+        .filter((t) => {
+          if (t.deletedAt) return false;
+          if (!q) return true;
+          return (
+            t.title.toLowerCase().includes(q) ||
+            t.description.toLowerCase().includes(q) ||
+            t.tags.some((tg) => tg.toLowerCase().includes(q))
+          );
+        })
+        .toArray();
+      rows.sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt));
+      return rows.slice(offset, offset + limit);
+    });
+  },
+
+  async searchTasks(query: string, limit = 80): Promise<Task[]> {
+    return measureDbQuery('tasks.search', async () => {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        const pending = await this.listPendingActive(limit);
+        return pending;
+      }
+      return db.tasks
+        .filter((t) => {
+          if (t.deletedAt) return false;
+          return (
+            t.title.toLowerCase().includes(q) ||
+            t.description.toLowerCase().includes(q) ||
+            t.tags.some((tg) => tg.toLowerCase().includes(q))
+          );
+        })
+        .limit(limit)
+        .toArray();
+    });
+  },
+
+  async getSidebarCounts(todayISO: string): Promise<SidebarCountsSnapshot> {
+    return measureDbQuery('tasks.sidebarCounts', async () => {
+      const snap: SidebarCountsSnapshot = {
+        inboxPending: 0,
+        todayPending: 0,
+        under15m: 0,
+        rolloverGt2: 0,
+        deepFocus: 0,
+        highPriority: 0,
+        unscheduled: 0,
+        categoryCounts: {},
+        projectCounts: {},
+        projectTotals: {},
+        projectCompleted: {}
+      };
+
+      await db.tasks.where('status').equals('pending').each((t) => {
+        if (t.deletedAt) return;
+        const done = t.rrule ? Boolean(t.completions[todayISO]) : t.completed;
+        if (done) return;
+        if (!t.rrule && t.dateISO === null) snap.inboxPending += 1;
+        if (!t.rrule && t.dateISO === todayISO) snap.todayPending += 1;
+        if (t.estimatedMinutes <= 15) snap.under15m += 1;
+        if (t.rolloverCount >= 2) snap.rolloverGt2 += 1;
+        if (t.energyLevel === 'deep') snap.deepFocus += 1;
+        if (t.priority === 'high') snap.highPriority += 1;
+        if (!t.dateISO && !t.rrule) snap.unscheduled += 1;
+        snap.categoryCounts[t.categoryId] = (snap.categoryCounts[t.categoryId] ?? 0) + 1;
+        if (t.projectId) {
+          snap.projectCounts[t.projectId] = (snap.projectCounts[t.projectId] ?? 0) + 1;
+        }
+      });
+
+      await db.tasks
+        .where('projectId')
+        .above('')
+        .each((t) => {
+          if (t.deletedAt || !t.projectId) return;
+          snap.projectTotals[t.projectId] = (snap.projectTotals[t.projectId] ?? 0) + 1;
+          if (t.completed) {
+            snap.projectCompleted[t.projectId] = (snap.projectCompleted[t.projectId] ?? 0) + 1;
+          }
+        });
+
+      return snap;
+    });
+  },
+
   async getById(id: string): Promise<Task | null> {
+    const optimistic = useOptimisticStore.getState().patches[id];
+    if (optimistic !== undefined) {
+      return optimistic && !optimistic.deletedAt ? optimistic : null;
+    }
     const t = await db.tasks.get(id);
     return t && !t.deletedAt ? t : null;
   },
 
   async countTop3ForDate(dateISO: string, excludeId?: string): Promise<number> {
-    const active = await this.listActive();
-    return active.filter((t) => {
-      if (t.id === excludeId) return false;
-      if (t.rrule) {
-        return Boolean(t.overrides[dateISO]?.isTop3);
-      }
-      return t.dateISO === dateISO && t.isTop3;
-    }).length;
+    const [dayTasks, recurringTasks] = await Promise.all([
+      db.tasks
+        .where('dateISO')
+        .equals(dateISO)
+        .filter((t) => !t.deletedAt && !t.rrule && t.isTop3 && t.id !== excludeId)
+        .toArray(),
+      db.tasks
+        .where('rrule')
+        .above('')
+        .filter((t) => !t.deletedAt && t.id !== excludeId && Boolean(t.overrides[dateISO]?.isTop3))
+        .toArray()
+    ]);
+    return dayTasks.length + recurringTasks.length;
+  },
+
+  queueBatchPut(tasks: Task[]): Promise<void> {
+    const normalized = tasks.map(withTaskDerivedFields);
+    for (const item of normalized) {
+      pendingBatch.set(item.id, item);
+    }
+    return new Promise((resolve, reject) => {
+      inflightResolvers.push({ resolve, reject });
+      if (batchTimer) clearTimeout(batchTimer);
+      batchTimer = setTimeout(() => {
+        void flushPendingBatch();
+      }, 65);
+    });
+  },
+
+  async flushBatch(): Promise<void> {
+    await flushPendingBatch();
   },
 
   async create(input: CreateTaskInput): Promise<TaskMutationResult> {
@@ -67,12 +313,16 @@ export const taskRepo = {
       if (top3Count >= 3) isTop3 = false;
     }
 
-    const active = await this.listActive();
-    const sameDayMaxOrder = active
-      .filter((t) => t.dateISO === dateISO)
-      .reduce((max, t) => Math.max(max, t.order), 0);
+    const existingSameDay = dateISO
+      ? await db.tasks
+          .where('dateISO')
+          .equals(dateISO)
+          .filter((t) => !t.deletedAt)
+          .toArray()
+      : await this.listInbox();
+    const sameDayMaxOrder = existingSameDay.reduce((max, t) => Math.max(max, t.order), 0);
 
-    const task: Task = {
+    const task: Task = withTaskDerivedFields({
       id: crypto.randomUUID(),
       title: input.title.trim() || 'کار بدون عنوان',
       description: input.description?.trim() ?? '',
@@ -105,58 +355,102 @@ export const taskRepo = {
       createdAt: now,
       updatedAt: now,
       deletedAt: null
-    };
+    });
 
-    await db.tasks.add(task);
-    return { task, before: null };
+    const opt = useOptimisticStore.getState();
+    const rollback = opt.applyOptimistic([task]);
+    try {
+      await db.tasks.add(task);
+      scheduleOptimisticCleanup([task.id]);
+      return { task, before: null };
+    } catch (err) {
+      opt.rollbackOptimistic(rollback);
+      notifyDbError('خطا در ذخیره کار جدید.');
+      throw err;
+    }
   },
 
   async update(id: string, patch: Partial<Task>): Promise<TaskMutationResult | null> {
-    const existing = await db.tasks.get(id);
-    if (!existing || existing.deletedAt) return null;
+    const existing = await this.getById(id);
+    if (!existing) return null;
 
     const before: Task = structuredClone(existing);
-    const updated: Task = {
+    const updated: Task = withTaskDerivedFields({
       ...existing,
       ...patch,
       updatedAt: new Date().toISOString()
-    };
+    });
 
-    await db.tasks.put(updated);
-    return { task: updated, before };
+    const opt = useOptimisticStore.getState();
+    const rollback = opt.applyOptimistic([updated]);
+    try {
+      await db.tasks.put(updated);
+      scheduleOptimisticCleanup([updated.id]);
+      return { task: updated, before };
+    } catch (err) {
+      opt.rollbackOptimistic(rollback);
+      notifyDbError('خطا در بروزرسانی کار؛ تغییرات بازگردانی شد.');
+      throw err;
+    }
   },
 
   async softDelete(id: string): Promise<TaskMutationResult | null> {
-    const existing = await db.tasks.get(id);
-    if (!existing || existing.deletedAt) return null;
+    const existing = await this.getById(id);
+    if (!existing) return null;
 
     const before: Task = structuredClone(existing);
     const now = new Date().toISOString();
-    const updated: Task = {
+    const updated: Task = withTaskDerivedFields({
       ...existing,
       deletedAt: now,
       updatedAt: now
-    };
-    await db.tasks.put(updated);
-    return { task: updated, before };
+    });
+
+    const opt = useOptimisticStore.getState();
+    const rollback = opt.applyOptimisticDelete([id]);
+    try {
+      await db.tasks.put(updated);
+      scheduleOptimisticCleanup([id]);
+      return { task: updated, before };
+    } catch (err) {
+      opt.rollbackOptimistic(rollback);
+      notifyDbError('خطا در حذف کار؛ مورد بازگردانی شد.');
+      throw err;
+    }
   },
 
   async restoreSnapshot(snapshot: Task | null, deleteTargetId?: string): Promise<void> {
+    await flushPendingBatch();
     if (snapshot) {
-      await db.tasks.put(structuredClone(snapshot));
+      const normalized = withTaskDerivedFields(structuredClone(snapshot));
+      const opt = useOptimisticStore.getState();
+      const rollback = opt.applyOptimistic([normalized]);
+      try {
+        await db.tasks.put(normalized);
+        scheduleOptimisticCleanup([normalized.id]);
+      } catch (err) {
+        opt.rollbackOptimistic(rollback);
+        notifyDbError('بازگردانی وضعیت با خطا مواجه شد.');
+        throw err;
+      }
     } else if (deleteTargetId) {
       const now = new Date().toISOString();
-      await db.tasks.update(deleteTargetId, { deletedAt: now, updatedAt: now });
+      const existing = await db.tasks.get(deleteTargetId);
+      if (existing) {
+        const deleted = withTaskDerivedFields({ ...existing, deletedAt: now, updatedAt: now });
+        await db.tasks.put(deleted);
+      }
     }
   },
 
   async toggleComplete(id: string, instanceDateISO: string): Promise<TaskMutationResult | null> {
-    const existing = await db.tasks.get(id);
-    if (!existing || existing.deletedAt) return null;
+    const existing = await this.getById(id);
+    if (!existing) return null;
 
     const before: Task = structuredClone(existing);
     const now = new Date().toISOString();
 
+    let updated: Task;
     if (existing.rrule) {
       const nextCompletions = { ...existing.completions };
       if (nextCompletions[instanceDateISO]) {
@@ -164,36 +458,44 @@ export const taskRepo = {
       } else {
         nextCompletions[instanceDateISO] = true;
       }
-      const updated: Task = {
+      updated = withTaskDerivedFields({
         ...existing,
         completions: nextCompletions,
         updatedAt: now
-      };
-      await db.tasks.put(updated);
-      return { task: updated, before };
+      });
+    } else {
+      const nextDone = !existing.completed;
+      updated = withTaskDerivedFields({
+        ...existing,
+        completed: nextDone,
+        completedAt: nextDone ? now : null,
+        updatedAt: now
+      });
     }
 
-    const nextDone = !existing.completed;
-    const updated: Task = {
-      ...existing,
-      completed: nextDone,
-      completedAt: nextDone ? now : null,
-      updatedAt: now
-    };
-    await db.tasks.put(updated);
-    return { task: updated, before };
+    const opt = useOptimisticStore.getState();
+    const rollback = opt.applyOptimistic([updated]);
+    try {
+      await this.queueBatchPut([updated]);
+      return { task: updated, before };
+    } catch (err) {
+      opt.rollbackOptimistic(rollback);
+      notifyDbError('ثبت وضعیت انجام کار ناموفق بود و بازگردانی شد.');
+      throw err;
+    }
   },
 
   async toggleTop3(
     id: string,
     instanceDateISO: string
   ): Promise<{ ok: boolean; reason?: 'limit_reached'; result?: TaskMutationResult }> {
-    const existing = await db.tasks.get(id);
-    if (!existing || existing.deletedAt) return { ok: false };
+    const existing = await this.getById(id);
+    if (!existing) return { ok: false };
 
     const before: Task = structuredClone(existing);
     const now = new Date().toISOString();
 
+    let updated: Task;
     if (existing.rrule) {
       const current = Boolean(existing.overrides[instanceDateISO]?.isTop3);
       if (!current) {
@@ -207,19 +509,26 @@ export const taskRepo = {
           isTop3: !current
         }
       };
-      const updated: Task = { ...existing, overrides: nextOverrides, updatedAt: now };
+      updated = withTaskDerivedFields({ ...existing, overrides: nextOverrides, updatedAt: now });
+    } else {
+      if (!existing.isTop3 && existing.dateISO) {
+        const count = await this.countTop3ForDate(existing.dateISO, id);
+        if (count >= 3) return { ok: false, reason: 'limit_reached' };
+      }
+      updated = withTaskDerivedFields({ ...existing, isTop3: !existing.isTop3, updatedAt: now });
+    }
+
+    const opt = useOptimisticStore.getState();
+    const rollback = opt.applyOptimistic([updated]);
+    try {
       await db.tasks.put(updated);
+      scheduleOptimisticCleanup([updated.id]);
       return { ok: true, result: { task: updated, before } };
+    } catch (err) {
+      opt.rollbackOptimistic(rollback);
+      notifyDbError('خطا در تغییر وضعیت سه هدف برتر.');
+      throw err;
     }
-
-    if (!existing.isTop3 && existing.dateISO) {
-      const count = await this.countTop3ForDate(existing.dateISO, id);
-      if (count >= 3) return { ok: false, reason: 'limit_reached' };
-    }
-
-    const updated: Task = { ...existing, isTop3: !existing.isTop3, updatedAt: now };
-    await db.tasks.put(updated);
-    return { ok: true, result: { task: updated, before } };
   },
 
   async updateScheduleOverride(
@@ -227,81 +536,152 @@ export const taskRepo = {
     instanceDateISO: string,
     patch: { startTime: string | null; endTime: string | null; estimatedMinutes: number }
   ): Promise<TaskMutationResult | null> {
-    const existing = await db.tasks.get(id);
-    if (!existing || existing.deletedAt) return null;
+    const existing = await this.getById(id);
+    if (!existing) return null;
 
     const before: Task = structuredClone(existing);
     const now = new Date().toISOString();
 
-    if (existing.rrule) {
-      const updated: Task = {
-        ...existing,
-        overrides: {
-          ...existing.overrides,
-          [instanceDateISO]: {
-            ...(existing.overrides[instanceDateISO] ?? {}),
-            startTime: patch.startTime,
-            endTime: patch.endTime,
-            estimatedMinutes: patch.estimatedMinutes,
-            isAllDay: false
-          }
-        },
-        updatedAt: now
-      };
-      await db.tasks.put(updated);
-      return { task: updated, before };
-    }
+    const updated: Task = existing.rrule
+      ? withTaskDerivedFields({
+          ...existing,
+          overrides: {
+            ...existing.overrides,
+            [instanceDateISO]: {
+              ...(existing.overrides[instanceDateISO] ?? {}),
+              startTime: patch.startTime,
+              endTime: patch.endTime,
+              estimatedMinutes: patch.estimatedMinutes,
+              isAllDay: false
+            }
+          },
+          updatedAt: now
+        })
+      : withTaskDerivedFields({
+          ...existing,
+          dateISO: instanceDateISO,
+          isAllDay: false,
+          startTime: patch.startTime,
+          endTime: patch.endTime,
+          estimatedMinutes: patch.estimatedMinutes,
+          updatedAt: now
+        });
 
-    const updated: Task = {
-      ...existing,
-      dateISO: instanceDateISO,
-      isAllDay: false,
-      startTime: patch.startTime,
-      endTime: patch.endTime,
-      estimatedMinutes: patch.estimatedMinutes,
-      updatedAt: now
-    };
-    await db.tasks.put(updated);
-    return { task: updated, before };
+    const opt = useOptimisticStore.getState();
+    const rollback = opt.applyOptimistic([updated]);
+    try {
+      await db.tasks.put(updated);
+      scheduleOptimisticCleanup([updated.id]);
+      return { task: updated, before };
+    } catch (err) {
+      opt.rollbackOptimistic(rollback);
+      notifyDbError('خطا در زمان‌بندی کار؛ تغییرات برگردانده شد.');
+      throw err;
+    }
   },
 
   async moveDayAndReorder(
     taskId: string,
-    targetDateISO: string,
-    orderedTaskIds: string[]
+    targetDateISO: string | null,
+    orderedTaskIds: string[],
+    sourceDateISO?: string | null
   ): Promise<TaskMutationResult | null> {
-    const existing = await db.tasks.get(taskId);
-    if (!existing || existing.deletedAt) return null;
+    await flushPendingBatch();
+    const existing = await this.getById(taskId);
+    if (!existing) return null;
 
     const before: Task = structuredClone(existing);
     const now = new Date().toISOString();
+    const uniqueIds = Array.from(new Set([taskId, ...orderedTaskIds]));
+    const rows = (await db.tasks.bulkGet(uniqueIds)).filter(
+      (t): t is Task => Boolean(t && !t.deletedAt)
+    );
+    const rowMap = new Map(rows.map((r) => [r.id, r]));
 
-    await db.transaction('rw', db.tasks, async () => {
-      if (!existing.rrule) {
-        await db.tasks.update(taskId, { dateISO: targetDateISO, updatedAt: now });
+    const updates = new Map<string, Task>();
+
+    const moved = rowMap.get(taskId) ?? existing;
+    if (moved.rrule) {
+      if (targetDateISO && sourceDateISO && sourceDateISO !== targetDateISO) {
+        const nextOverrides: Record<string, Partial<TaskOverride>> = {
+          ...moved.overrides,
+          [sourceDateISO]: {
+            ...(moved.overrides[sourceDateISO] ?? {}),
+            skipped: true
+          },
+          [targetDateISO]: {
+            ...(moved.overrides[targetDateISO] ?? {}),
+            dateISO: targetDateISO,
+            skipped: false
+          }
+        };
+        updates.set(
+          taskId,
+          withTaskDerivedFields({
+            ...moved,
+            overrides: nextOverrides,
+            updatedAt: now
+          })
+        );
       }
-      for (let i = 0; i < orderedTaskIds.length; i += 1) {
-        const tid = orderedTaskIds[i];
-        const target = await db.tasks.get(tid);
-        if (!target || target.deletedAt) continue;
-        if (target.rrule) {
-          await db.tasks.update(tid, {
+    } else {
+      updates.set(
+        taskId,
+        withTaskDerivedFields({
+          ...moved,
+          dateISO: targetDateISO,
+          updatedAt: now
+        })
+      );
+    }
+
+    for (let i = 0; i < orderedTaskIds.length; i += 1) {
+      const tid = orderedTaskIds[i];
+      const base = updates.get(tid) ?? rowMap.get(tid);
+      if (!base) continue;
+      if (base.rrule && targetDateISO) {
+        updates.set(
+          tid,
+          withTaskDerivedFields({
+            ...base,
             overrides: {
-              ...target.overrides,
+              ...base.overrides,
               [targetDateISO]: {
-                ...(target.overrides[targetDateISO] ?? {}),
+                ...(base.overrides[targetDateISO] ?? {}),
                 order: i + 1
               }
             },
             updatedAt: now
-          });
-        } else {
-          await db.tasks.update(tid, { order: i + 1, updatedAt: now });
-        }
+          })
+        );
+      } else if (!base.rrule) {
+        updates.set(
+          tid,
+          withTaskDerivedFields({
+            ...base,
+            order: i + 1,
+            updatedAt: now
+          })
+        );
       }
-    });
+    }
 
-    const updated = await db.tasks.get(taskId);
-    return updated ? { task: updated, before } : null;
+    const batch = Array.from(updates.values());
+    if (batch.length === 0) return { task: moved, before };
+
+    const opt = useOptimisticStore.getState();
+    const rollback = opt.applyOptimistic(batch);
+    try {
+      await db.transaction('rw', db.tasks, async () => {
+        await db.tasks.bulkPut(batch);
+      });
+      scheduleOptimisticCleanup(batch.map((b) => b.id));
+      const updated = updates.get(taskId) ?? moved;
+      return { task: updated, before };
+    } catch (err) {
+      opt.rollbackOptimistic(rollback);
+      notifyDbError('خطا در جابجایی کار؛ موقعیت قبلی بازگردانی شد.');
+      throw err;
+    }
   }
 };

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Activity, AlertTriangle, Database, Gauge, RefreshCw, Trash2, X, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { db } from '@/db/database';
-import { useAppStore } from '@/store/useAppStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import { diagnostics, type DiagnosticsSnapshot } from '@/utils/diagnostics';
 import { toPersianDigits } from '@/utils/persianDigits';
 
@@ -23,7 +23,7 @@ export function DiagnosticsPanel({
   open: boolean;
   onClose: () => void;
 }) {
-  const pushToast = useAppStore((s) => s.pushToast);
+  const pushToast = useUndoStore((s) => s.pushToast);
   const [snap, setSnap] = useState<DiagnosticsSnapshot>(() => diagnostics.getSnapshot());
   const [counts, setCounts] = useState<EntityCounts>({
     tasks: 0,

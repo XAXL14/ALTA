@@ -1,29 +1,32 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, Flame, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { habitRepo } from '@/db/repositories/habitRepo';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
-import { taskRepo } from '@/db/repositories/taskRepo';
-import { buildYearlyContributionGrid, getHabitStats } from '@/engines/habitEngine';
+import { getHabitStats, type HeatmapDayCell } from '@/engines/habitEngine';
+import { useTasksForRange } from '@/hooks/useScopedTasks';
 import { cn } from '@/utils/cn';
 import {
+  addDaysISO,
   formatJalaliMonthDay,
   getLastNDaysISO,
   getTodayISO,
   getWeekdayShort
 } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
+import { runWorkerAnalytics } from '@/workers/workerClient';
 
 export function HabitsView() {
   const todayISO = getTodayISO();
+  const yearStartISO = useMemo(() => addDaysISO(todayISO, -380), [todayISO]);
   const last7Days = useMemo(() => getLastNDaysISO(7, todayISO), [todayISO]);
 
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
   const habits = useLiveQuery(() => habitRepo.listActive(), [], []);
-  const tasks = useLiveQuery(() => taskRepo.listActive(), [], []);
-  const logs = useLiveQuery(() => pomodoroRepo.listActive(), [], []);
+  const tasks = useTasksForRange(yearStartISO, todayISO);
+  const logs = useLiveQuery(() => pomodoroRepo.listForRange(yearStartISO, todayISO), [yearStartISO, todayISO], []);
 
   const [newTitle, setNewTitle] = useState('');
   const [newColor, setNewColor] = useState('#34d399');
@@ -31,11 +34,23 @@ export function HabitsView() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editColor, setEditColor] = useState('#34d399');
+  const [yearlyGrid, setYearlyGrid] = useState<HeatmapDayCell[][]>([]);
 
-  const yearlyGrid = useMemo(
-    () => buildYearlyContributionGrid(habits, tasks, logs, todayISO),
-    [habits, tasks, logs, todayISO]
-  );
+  useEffect(() => {
+    let cancelled = false;
+    void runWorkerAnalytics({
+      tasks,
+      categories,
+      habits,
+      logs,
+      todayISO
+    }).then((bundle) => {
+      if (!cancelled) setYearlyGrid(bundle.yearlyGrid);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [habits, tasks, logs, categories, todayISO]);
 
   const handleCreateHabit = async (e: React.FormEvent) => {
     e.preventDefault();

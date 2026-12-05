@@ -1,11 +1,24 @@
 import { db } from '@/db/database';
 import type { PomodoroLog } from '@/types/models';
+import { measureDbQuery } from '@/utils/diagnostics';
 import { getTodayISO } from '@/utils/jalaliDate';
 
 export const pomodoroRepo = {
   async listActive(): Promise<PomodoroLog[]> {
-    const all = await db.pomodoroLogs.toArray();
-    return all.filter((l) => !l.deletedAt);
+    return measureDbQuery('pomodoro.listActive', async () => {
+      const all = await db.pomodoroLogs.toArray();
+      return all.filter((l) => !l.deletedAt);
+    });
+  },
+
+  async listForRange(startISO: string, endISO: string): Promise<PomodoroLog[]> {
+    return measureDbQuery(`pomodoro.range(${startISO}..${endISO})`, async () => {
+      return db.pomodoroLogs
+        .where('dateISO')
+        .between(startISO, endISO, true, true)
+        .filter((l) => !l.deletedAt)
+        .toArray();
+    });
   },
 
   async logSession(params: {

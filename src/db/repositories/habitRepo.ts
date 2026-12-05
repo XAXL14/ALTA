@@ -1,10 +1,13 @@
 import { db } from '@/db/database';
 import type { Habit } from '@/types/models';
+import { measureDbQuery } from '@/utils/diagnostics';
 
 export const habitRepo = {
   async listActive(): Promise<Habit[]> {
-    const all = await db.habits.toArray();
-    return all.filter((h) => !h.deletedAt);
+    return measureDbQuery('habits.listActive', async () => {
+      const all = await db.habits.toArray();
+      return all.filter((h) => !h.deletedAt);
+    });
   },
 
   async create(input: {

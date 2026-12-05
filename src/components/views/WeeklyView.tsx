@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -14,12 +14,15 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, ChevronLeft, ChevronRight, Clock, Plus, Repeat } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon, hexToRgba } from '@/components/common/CategoryBadge';
 import { Button } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { getProjectedTasksForRange } from '@/engines/recurrenceEngine';
-import { useAppStore } from '@/store/useAppStore';
+import { useTasksForRange } from '@/hooks/useScopedTasks';
+import { useFilterStore } from '@/store/useFilterStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import type { Category, ProjectedTask } from '@/types/models';
 import { cn } from '@/utils/cn';
 import {
@@ -31,6 +34,7 @@ import {
   isFridayISO
 } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
+import { runWorkerProjectRange } from '@/workers/workerClient';
 
 function SortableWeekTaskCard({
   task,
@@ -212,30 +216,52 @@ function WeeklyDayColumn({
 }
 
 export function WeeklyView() {
-  const anchorISO = useAppStore((s) => s.weeklyAnchorISO);
-  const setAnchorISO = useAppStore((s) => s.setWeeklyAnchorISO);
-  const openNewTaskInspector = useAppStore((s) => s.openNewTaskInspector);
-  const openEditTaskInspector = useAppStore((s) => s.openEditTaskInspector);
-  const visibleCats = useAppStore((s) => s.calendarVisibleCategories);
-  const toggleCalendarCategory = useAppStore((s) => s.toggleCalendarCategory);
-  const resetCalendarCategories = useAppStore((s) => s.resetCalendarCategories);
-  const recordTaskMutation = useAppStore((s) => s.recordTaskMutation);
-  const pushToast = useAppStore((s) => s.pushToast);
+  const { anchorISO, setAnchorISO, openNewTaskInspector, openEditTaskInspector } = useUiStore(
+    useShallow((s) => ({
+      anchorISO: s.weeklyAnchorISO,
+      setAnchorISO: s.setWeeklyAnchorISO,
+      openNewTaskInspector: s.openNewTaskInspector,
+      openEditTaskInspector: s.openEditTaskInspector
+    }))
+  );
+  const { visibleCats, toggleCalendarCategory, resetCalendarCategories } = useFilterStore(
+    useShallow((s) => ({
+      visibleCats: s.calendarVisibleCategories,
+      toggleCalendarCategory: s.toggleCalendarCategory,
+      resetCalendarCategories: s.resetCalendarCategories
+    }))
+  );
+  const { recordTaskMutation, pushToast } = useUndoStore(
+    useShallow((s) => ({
+      recordTaskMutation: s.recordTaskMutation,
+      pushToast: s.pushToast
+    }))
+  );
 
   const [draggingTask, setDraggingTask] = useState<ProjectedTask | null>(null);
 
+  const todayISO = getTodayISO();
+  const weekDays = useMemo(() => getJalaliWeekDaysISO(anchorISO), [anchorISO]);
+  const weekStartISO = weekDays[0];
+  const weekEndISO = weekDays[6];
+
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
-  const allTasks = useLiveQuery(() => taskRepo.listActive(), [], []);
+  const scopedTasks = useTasksForRange(weekStartISO, weekEndISO);
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const allCatIds = useMemo(() => categories.map((c) => c.id), [categories]);
 
-  const todayISO = getTodayISO();
-  const weekDays = useMemo(() => getJalaliWeekDaysISO(anchorISO), [anchorISO]);
-  const tasksByDay = useMemo(
-    () => getProjectedTasksForRange(allTasks, weekDays[0], weekDays[6]),
-    [allTasks, weekDays]
-  );
+  const [tasksByDay, setTasksByDay] = useState<Map<string, ProjectedTask[]>>(() => new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    void runWorkerProjectRange(scopedTasks, weekStartISO, weekEndISO).then((map) => {
+      if (!cancelled) setTasksByDay(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [scopedTasks, weekStartISO, weekEndISO]);
 
   const filteredByDay = useMemo(() => {
     const out = new Map<string, ProjectedTask[]>();

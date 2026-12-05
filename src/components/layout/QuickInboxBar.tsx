@@ -4,7 +4,8 @@ import { Plus, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { useAppStore } from '@/store/useAppStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useUndoStore } from '@/store/useUndoStore';
 import { getTodayISO } from '@/utils/jalaliDate';
 import { parsePersianTaskText } from '@/utils/persianNLP';
 
@@ -12,8 +13,8 @@ export function QuickInboxBar() {
   const [text, setText] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const selectedDateISO = useAppStore((s) => s.selectedDateISO);
-  const recordTaskMutation = useAppStore((s) => s.recordTaskMutation);
+  const selectedDateISO = useUiStore((s) => s.selectedDateISO);
+  const recordTaskMutation = useUndoStore((s) => s.recordTaskMutation);
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
 
   const parsed = useMemo(

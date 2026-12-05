@@ -1,10 +1,13 @@
 import { db } from '@/db/database';
 import type { Category, CategoryIconName } from '@/types/models';
+import { measureDbQuery } from '@/utils/diagnostics';
 
 export const categoryRepo = {
   async list(): Promise<Category[]> {
-    const all = await db.categories.orderBy('order').toArray();
-    return all.filter((c) => !c.deletedAt);
+    return measureDbQuery('categories.list', async () => {
+      const all = await db.categories.orderBy('order').toArray();
+      return all.filter((c) => !c.deletedAt);
+    });
   },
 
   async create(input: { name: string; color: string; icon: CategoryIconName }): Promise<Category> {
