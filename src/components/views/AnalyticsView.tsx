@@ -91,8 +91,18 @@ export function AnalyticsView() {
     categoryEstimateVsActual: [],
     donutBreakdown: [],
     donutTotalMinutes: 0,
-    yearlyGrid: []
+    yearlyGrid: [],
+    periodComparison: {
+      windowDays: 30,
+      currentActivities: 0,
+      previousActivities: 0,
+      deltaPct: 0,
+      currentFocusMinutes: 0,
+      previousFocusMinutes: 0,
+      dailyBuckets: []
+    }
   });
+  const [comparePeriods, setComparePeriods] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +133,8 @@ export function AnalyticsView() {
     categoryEstimateVsActual,
     donutBreakdown,
     donutTotalMinutes,
-    yearlyGrid
+    yearlyGrid,
+    periodComparison
   } = bundle;
 
   const topCategory = topCategoryId ? catMap.get(topCategoryId) ?? null : null;
@@ -371,12 +382,80 @@ export function AnalyticsView() {
           </div>
         </section>
 
-        {/* Chart 4: Yearly Activity Contribution Heatmap */}
-        <section className="lg:col-span-12 rounded-2xl bento-card p-4 sm:p-5 flex flex-col gap-3">
+        {/* Chart 4: Yearly Activity Contribution Heatmap + Two-Period Comparison */}
+        <section className="lg:col-span-12 rounded-2xl bento-card p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="text-sm font-bold">تداوم سالانه فعالیت‌ها (۵۲ هفته اخیر)</h2>
-            <span className="text-[11px] text-[var(--text-muted)]">کارهای انجام‌شده + عادت‌ها + جلسات پومودورو</span>
+            <div>
+              <h2 className="text-sm font-bold">تداوم سالانه و مقایسه دو بازه (۵۲ هفته اخیر)</h2>
+              <span className="text-[11px] text-[var(--text-muted)]">کارهای انجام‌شده + عادت‌ها + جلسات پومودورو</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setComparePeriods((v) => !v)}
+              className={cn(
+                'px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors',
+                comparePeriods
+                  ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/40 text-[var(--accent-primary-ink)]'
+                  : 'bg-[var(--bg-input)] border-[var(--border-hairline)] text-[var(--text-muted)]'
+              )}
+            >
+              {comparePeriods ? 'نمایش مقایسه ۳۰ روزه: فعال' : 'نمایش مقایسه ۳۰ روزه'}
+            </button>
           </div>
+
+          {comparePeriods && (
+            <div className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+              <div className="lg:col-span-4 flex flex-col gap-2">
+                <div className="text-xs font-bold text-[var(--text-primary)]">
+                  مقایسه ۳۰ روز اخیر با ۳۰ روز قبل
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-2.5">
+                    <div className="text-[10px] text-[var(--text-muted)]">دوره جاری</div>
+                    <div className="text-base font-extrabold tabular-nums text-[var(--accent-primary-ink)]">
+                      {toPersianDigits(periodComparison.currentActivities)} فعالیت
+                    </div>
+                    <div className="text-[10px] text-[var(--text-subtle)] tabular-nums">
+                      تمرکز: {formatMinutesPersian(periodComparison.currentFocusMinutes)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-2.5">
+                    <div className="text-[10px] text-[var(--text-muted)]">دوره قبلی</div>
+                    <div className="text-base font-extrabold tabular-nums text-[var(--text-secondary)]">
+                      {toPersianDigits(periodComparison.previousActivities)} فعالیت
+                    </div>
+                    <div className="text-[10px] text-[var(--text-subtle)] tabular-nums">
+                      تمرکز: {formatMinutesPersian(periodComparison.previousFocusMinutes)}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-xs font-bold tabular-nums">
+                  تغییر نرخ فعالیت:{' '}
+                  <span
+                    className={
+                      periodComparison.deltaPct >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                    }
+                  >
+                    {periodComparison.deltaPct >= 0 ? '+' : ''}
+                    {toPersianDigits(periodComparison.deltaPct)}٪
+                  </span>
+                </div>
+              </div>
+
+              <div dir="ltr" className="lg:col-span-8 h-[160px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={periodComparison.dailyBuckets} margin={{ top: 8, right: 8, left: 4, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                    <XAxis dataKey="label" hide />
+                    <YAxis width={32} stroke="#a1a1aa" fontSize={10} tickFormatter={(v: number) => toPersianDigits(v)} />
+                    <Tooltip content={<GlassRTLTooltip unit="فعالیت" />} />
+                    <Bar dataKey="جاری" fill="#8B5CF6" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="قبلی" fill="#52525b" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
           <div className="overflow-x-auto pb-1">
             <div className="inline-flex gap-1" dir="ltr">
               {yearlyGrid.map((col, idx) => (

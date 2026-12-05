@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
+import { useNotificationStore } from '@/store/useNotificationStore';
 import { useUndoStore } from '@/store/useUndoStore';
 import type { AmbientSoundMode } from '@/types/models';
 import { audioSynth } from '@/utils/audioSynth';
@@ -18,6 +19,7 @@ interface PomodoroStoreState {
   pomoEndTimestampMs: number | null;
   pomoLinkedTaskId: string | null;
   pomoAmbient: AmbientSoundMode;
+  pomoVolume: number;
   pomoSoundChimeEnabled: boolean;
   pomoWorkDefaults: { work: number; shortBreak: number; longBreak: number };
 
@@ -32,6 +34,7 @@ interface PomodoroStoreState {
   setPomoCustomMinutes: (minutes: number) => void;
   setPomoLinkedTask: (taskId: string | null) => void;
   setPomoAmbient: (mode: AmbientSoundMode) => void;
+  setPomoVolume: (volume: number) => void;
   startPomodoro: () => void;
   pausePomodoro: () => void;
   resetPomodoro: () => void;
@@ -46,6 +49,7 @@ export const usePomodoroStore = create<PomodoroStoreState>((set, get) => ({
   pomoEndTimestampMs: null,
   pomoLinkedTaskId: null,
   pomoAmbient: 'silent',
+  pomoVolume: 0.75,
   pomoSoundChimeEnabled: true,
   pomoWorkDefaults: { work: 25, shortBreak: 5, longBreak: 15 },
 
@@ -93,10 +97,17 @@ export const usePomodoroStore = create<PomodoroStoreState>((set, get) => ({
   setPomoAmbient: (mode) => {
     set({ pomoAmbient: mode });
     if (get().pomoStatus === 'running') {
+      audioSynth.setVolume(get().pomoVolume);
       audioSynth.setAmbientMode(mode);
     } else {
       audioSynth.stopAmbient();
     }
+  },
+
+  setPomoVolume: (volume) => {
+    const clamped = Math.max(0, Math.min(1, volume));
+    audioSynth.setVolume(clamped);
+    set({ pomoVolume: clamped });
   },
 
   startPomodoro: () => {
@@ -155,6 +166,11 @@ export const usePomodoroStore = create<PomodoroStoreState>((set, get) => ({
       });
       const doneMsg = `جلسه ${toPersianDigits(mins)} دقیقه‌ای تمرکز با موفقیت ثبت شد.`;
       pushToast(doneMsg, 'success');
+      useNotificationStore.getState().pushNotification({
+        title: 'پایان جلسه تمرکز پومودورو',
+        body: doneMsg,
+        kind: 'success'
+      });
       void sendNativeNotification('ALTA — پایان جلسه تمرکز', doneMsg);
     } else {
       const breakMsg = 'زمان استراحت به پایان رسید. آماده تمرکز مجدد!';

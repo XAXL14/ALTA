@@ -304,10 +304,11 @@ export function TaskInspectorDrawer() {
           />
 
           <motion.aside
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            layoutId={existingTask ? `alta-task-drawer-${existingTask.id}` : undefined}
+            initial={{ x: '-100%', opacity: 0.6 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: '-100%', opacity: 0.6 }}
+            transition={{ duration: 0.17, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 w-full max-w-lg h-full bg-[var(--bg-card)] border-e border-[var(--border-hairline)] shadow-2xl flex flex-col"
             aria-label="جزئیات کار"
           >

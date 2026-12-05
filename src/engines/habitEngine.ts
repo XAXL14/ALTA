@@ -138,3 +138,90 @@ export function buildYearlyContributionGrid(
 
   return weeks;
 }
+
+export interface PeriodComparisonSummary {
+  windowDays: number;
+  currentActivities: number;
+  previousActivities: number;
+  deltaPct: number;
+  currentFocusMinutes: number;
+  previousFocusMinutes: number;
+  dailyBuckets: Array<{ label: string; جاری: number; قبلی: number }>;
+}
+
+/**
+ * Compares two contiguous windows (e.g., last 30 days vs preceding 30 days)
+ * for two-period heatmap activity comparison.
+ */
+export function computePeriodComparison(
+  habits: Habit[],
+  tasks: Task[],
+  logs: PomodoroLog[],
+  endISO = getTodayISO(),
+  windowDays = 30
+): PeriodComparisonSummary {
+  const currStart = addDaysISO(endISO, -(windowDays - 1));
+  const prevEnd = addDaysISO(currStart, -1);
+  const prevStart = addDaysISO(prevEnd, -(windowDays - 1));
+
+  const countByISO = new Map<string, number>();
+  const bump = (iso: string | null | undefined) => {
+    if (!iso || iso < prevStart || iso > endISO) return;
+    countByISO.set(iso, (countByISO.get(iso) ?? 0) + 1);
+  };
+
+  for (const h of habits) {
+    if (h.deletedAt) continue;
+    for (const d of h.completedDates) bump(d);
+  }
+  for (const t of tasks) {
+    if (t.deletedAt) continue;
+    if (t.rrule) {
+      for (const [d, done] of Object.entries(t.completions)) {
+        if (done) bump(d);
+      }
+    } else if (t.completed && t.dateISO) {
+      bump(t.dateISO);
+    }
+  }
+
+  let currentFocusMinutes = 0;
+  let previousFocusMinutes = 0;
+  for (const l of logs) {
+    if (l.deletedAt) continue;
+    bump(l.dateISO);
+    if (l.dateISO >= currStart && l.dateISO <= endISO) currentFocusMinutes += l.minutes;
+    else if (l.dateISO >= prevStart && l.dateISO <= prevEnd) previousFocusMinutes += l.minutes;
+  }
+
+  let currentActivities = 0;
+  let previousActivities = 0;
+  const dailyBuckets: Array<{ label: string; جاری: number; قبلی: number }> = [];
+
+  for (let i = 0; i < windowDays; i += 1) {
+    const cISO = addDaysISO(currStart, i);
+    const pISO = addDaysISO(prevStart, i);
+    const cVal = countByISO.get(cISO) ?? 0;
+    const pVal = countByISO.get(pISO) ?? 0;
+    currentActivities += cVal;
+    previousActivities += pVal;
+    dailyBuckets.push({ label: `روز ${i + 1}`, جاری: cVal, قبلی: pVal });
+  }
+
+  const deltaPct =
+    previousActivities === 0
+      ? currentActivities > 0
+        ? 100
+        : 0
+      : Math.round(((currentActivities - previousActivities) / previousActivities) * 100);
+
+  return {
+    windowDays,
+    currentActivities,
+    previousActivities,
+    deltaPct,
+    currentFocusMinutes,
+    previousFocusMinutes,
+    dailyBuckets
+  };
+}

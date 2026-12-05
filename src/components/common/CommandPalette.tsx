@@ -19,9 +19,11 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
+import { noteRepo } from '@/db/repositories/noteRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
 import { useUiStore } from '@/store/useUiStore';
 import type { AppView } from '@/types/models';
+import { formatJalaliShort } from '@/utils/jalaliDate';
 
 const VIEW_COMMANDS: Array<{ view: AppView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { view: 'today', label: 'نمای امروز', icon: Sun },
@@ -40,6 +42,7 @@ export function CommandPalette() {
     open,
     setOpen,
     setActiveView,
+    setSelectedDateISO,
     openNewTaskInspector,
     openEditTaskInspector,
     setMorningPlanOpen,
@@ -52,6 +55,7 @@ export function CommandPalette() {
       open: s.commandPaletteOpen,
       setOpen: s.setCommandPaletteOpen,
       setActiveView: s.setActiveView,
+      setSelectedDateISO: s.setSelectedDateISO,
       openNewTaskInspector: s.openNewTaskInspector,
       openEditTaskInspector: s.openEditTaskInspector,
       setMorningPlanOpen: s.setMorningPlanOpen,
@@ -65,6 +69,11 @@ export function CommandPalette() {
   const tasks = useLiveQuery(
     () => (open ? taskRepo.searchTasks(query, 60) : Promise.resolve([])),
     [open, query],
+    []
+  );
+  const notes = useLiveQuery(
+    () => (open ? noteRepo.listRecent(40) : Promise.resolve([])),
+    [open],
     []
   );
 
@@ -212,6 +221,31 @@ export function CommandPalette() {
                 </Command.Item>
               ))}
             </Command.Group>
+
+            {notes.length > 0 && (
+              <Command.Group heading="یادداشت‌های روزانه" className="text-[11px] font-semibold text-[var(--text-muted)] px-2 py-1 mt-1">
+                {notes.slice(0, 12).map((n) => (
+                  <Command.Item
+                    key={n.id}
+                    value={`${formatJalaliShort(n.dateISO)} ${n.content}`}
+                    onSelect={() => {
+                      setSelectedDateISO(n.dateISO);
+                      setActiveView('notes');
+                      setOpen(false);
+                    }}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-violet-500/20"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <NotebookPen className="w-4 h-4 text-[var(--accent-primary-ink)] shrink-0" />
+                      <span className="truncate">{n.content.replace(/\s+/g, ' ').trim() || 'یادداشت روزانه'}</span>
+                    </div>
+                    <span className="text-xs text-[var(--text-muted)] tabular-nums shrink-0">
+                      {formatJalaliShort(n.dateISO)}
+                    </span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
           </Command.List>
         </Command>
       </div>

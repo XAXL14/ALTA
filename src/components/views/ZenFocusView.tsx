@@ -3,12 +3,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowRight,
   Check,
+  CloudRain,
   Headphones,
   Pause,
   Play,
+  Radio,
   RotateCcw,
   Volume2,
-  VolumeX
+  VolumeX,
+  Wind
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { CategoryBadge } from '@/components/common/CategoryBadge';
@@ -34,10 +37,12 @@ export function ZenFocusView() {
     pomoRemainingMs,
     pomoLinkedTaskId,
     pomoAmbient,
+    pomoVolume,
     setPomoMode,
     setPomoCustomMinutes,
     setPomoLinkedTask,
     setPomoAmbient,
+    setPomoVolume,
     startPomodoro,
     pausePomodoro,
     resetPomodoro
@@ -49,10 +54,12 @@ export function ZenFocusView() {
       pomoRemainingMs: s.pomoRemainingMs,
       pomoLinkedTaskId: s.pomoLinkedTaskId,
       pomoAmbient: s.pomoAmbient,
+      pomoVolume: s.pomoVolume,
       setPomoMode: s.setPomoMode,
       setPomoCustomMinutes: s.setPomoCustomMinutes,
       setPomoLinkedTask: s.setPomoLinkedTask,
       setPomoAmbient: s.setPomoAmbient,
+      setPomoVolume: s.setPomoVolume,
       startPomodoro: s.startPomodoro,
       pausePomodoro: s.pausePomodoro,
       resetPomodoro: s.resetPomodoro
@@ -102,29 +109,49 @@ export function ZenFocusView() {
           بازگشت به فضای کاری
         </Button>
 
-        <div className="flex items-center gap-1.5 rounded-xl bento-card p-1">
-          {(
-            [
-              ['silent', 'بی‌صدا', VolumeX],
-              ['brown_noise', 'نویز قهوه‌ای', Headphones],
-              ['soft_rain', 'باران نرم', Volume2]
-            ] as const
-          ).map(([mode, label, Icon]) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setPomoAmbient(mode as AmbientSoundMode)}
-              className={cn(
-                'px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer',
-                pomoAmbient === mode
-                  ? 'bg-indigo-500 text-white'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              )}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{label}</span>
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bento-card p-1">
+            {(
+              [
+                ['silent', 'بی‌صدا', VolumeX],
+                ['brown_noise', 'نویز قهوه‌ای', Headphones],
+                ['soft_rain', 'باران نرم', CloudRain],
+                ['forest_wind', 'باد آرام', Wind],
+                ['deep_drone', 'امواج ذن', Radio]
+              ] as const
+            ).map(([mode, label, Icon]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setPomoAmbient(mode as AmbientSoundMode)}
+                className={cn(
+                  'px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer',
+                  pomoAmbient === mode
+                    ? 'bg-[var(--accent-primary)] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                )}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl bento-card px-3 py-1.5">
+            <Volume2 className="w-3.5 h-3.5 text-[var(--accent-cyan)] shrink-0" />
+            <input
+              type="range"
+              aria-label="شدت صدای محیط"
+              min={0}
+              max={100}
+              value={Math.round(pomoVolume * 100)}
+              onChange={(e) => setPomoVolume(Number(e.target.value) / 100)}
+              className="w-20 accent-[var(--accent-primary)] cursor-pointer"
+            />
+            <span className="text-[11px] tabular-nums text-[var(--text-muted)] w-8 text-end">
+              {toPersianDigits(Math.round(pomoVolume * 100))}٪
+            </span>
+          </div>
         </div>
       </div>
 

@@ -7,9 +7,11 @@ import { AppShell } from '@/components/layout/AppShell';
 import { TaskInspectorDrawer } from '@/components/task/TaskInspectorDrawer';
 import { TooltipProvider } from '@/components/ui/primitives';
 import { TodayView } from '@/components/views/TodayView';
+import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { seedInitialDatabaseIfEmpty } from '@/db/seed';
 import { runAutoRollover } from '@/engines/rolloverEngine';
+import { useNotificationStore } from '@/store/useNotificationStore';
 import { usePomodoroStore } from '@/store/usePomodoroStore';
 import { useUiStore } from '@/store/useUiStore';
 import { useUndoStore } from '@/store/useUndoStore';
@@ -52,6 +54,9 @@ const MorningPlanModal = lazy(() =>
 const ShutdownRitualModal = lazy(() =>
   import('@/components/task/RitualModals').then((m) => ({ default: m.ShutdownRitualModal }))
 );
+const ShortcutsModal = lazy(() =>
+  import('@/components/os/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal }))
+);
 
 const SHORTCUT_VIEW_MAP: Record<string, AppView> = {
   '1': 'today',
@@ -59,7 +64,9 @@ const SHORTCUT_VIEW_MAP: Record<string, AppView> = {
   '3': 'monthly',
   '4': 'eisenhower',
   '5': 'zen',
-  '6': 'habits'
+  '6': 'habits',
+  '7': 'notes',
+  '8': 'analytics'
 };
 
 function isTypingElement(target: EventTarget | null): boolean {
@@ -90,6 +97,7 @@ function ViewFallbackSkeleton() {
 export function App() {
   const [ready, setReady] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const {
     activeView,
@@ -145,7 +153,8 @@ export function App() {
     (async () => {
       try {
         await seedInitialDatabaseIfEmpty();
-        const rolledOverCount = await runAutoRollover(getTodayISO());
+        const todayISO = getTodayISO();
+        const rolledOverCount = await runAutoRollover(todayISO);
         const settings = await settingsRepo.get();
         if (cancelled) return;
 
@@ -160,11 +169,23 @@ export function App() {
           chime: settings.soundChimeEnabled
         });
 
+        const pushNotification = useNotificationStore.getState().pushNotification;
         if (rolledOverCount > 0) {
-          pushToast(
-            `${toPersianDigits(rolledOverCount)} کار معوقه به برنامه امروز منتقل شد.`,
-            'warning'
-          );
+          const msg = `${toPersianDigits(rolledOverCount)} کار معوقه به برنامه امروز منتقل شد.`;
+          pushToast(msg, 'warning');
+          pushNotification({
+            title: 'انتقال خودکار کارهای معوقه',
+            body: msg,
+            kind: 'warning'
+          });
+        }
+        const calToday = getIranianCalendarDayInfo(todayISO);
+        if (calToday.events[0]) {
+          pushNotification({
+            title: calToday.isOfficialHoliday ? 'تعطیل رسمی تقویم ایران' : 'مناسبت تقویم امروز',
+            body: calToday.events.map((e) => e.title).join(' · '),
+            kind: 'holiday'
+          });
         }
       } catch (err) {
         diagnostics.recordError(err instanceof Error ? err.message : 'Boot sequence error');
@@ -246,7 +267,10 @@ export function App() {
 
       if (mod || e.altKey || isTypingElement(e.target)) return;
 
-      if (e.key.toLowerCase() === 'c' || e.code === 'KeyC') {
+      if (e.key === '?' || (e.shiftKey && e.code === 'Slash')) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      } else if (e.key.toLowerCase() === 'c' || e.code === 'KeyC') {
         e.preventDefault();
         openNewTaskInspector();
       } else if (e.key.toLowerCase() === 'f' || e.code === 'KeyF') {
@@ -283,7 +307,7 @@ export function App() {
       <MotionConfig reducedMotion={resolvedPerformanceMode === 'performance' ? 'always' : 'user'}>
         <TooltipProvider delayDuration={250}>
           <Profiler id={`view:${activeView}`} onRender={diagnostics.recordRender}>
-            <AppShell>
+            <AppShell onOpenShortcuts={() => setShortcutsOpen(true)}>
               <Suspense fallback={<ViewFallbackSkeleton />}>
                 {activeView === 'today' && <TodayView />}
                 {activeView === 'weekly' && <WeeklyView />}
@@ -304,6 +328,9 @@ export function App() {
             {morningPlanOpen && <MorningPlanModal />}
             {shutdownOpen && <ShutdownRitualModal />}
             {settingsOpen && <SettingsModal onOpenDiagnostics={() => setDiagnosticsOpen(true)} />}
+            {shortcutsOpen && (
+              <ShortcutsModal open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+            )}
             {diagnosticsOpen && (
               <DiagnosticsPanel open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
             )}

@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CalendarRange,
   Flame,
+  HelpCircle,
   Menu,
   Plus,
   Redo2,
@@ -15,6 +16,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { QuickInboxBar } from '@/components/layout/QuickInboxBar';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { NotificationCenter } from '@/components/os/NotificationCenter';
 import { UndoToast } from '@/components/common/UndoToast';
 import { Button } from '@/components/ui/primitives';
 import { usePomodoroStore } from '@/store/usePomodoroStore';
@@ -58,7 +60,13 @@ function MobilePomodoroChip({ onOpenZen }: { onOpenZen: () => void }) {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  onOpenShortcuts
+}: {
+  children: React.ReactNode;
+  onOpenShortcuts?: () => void;
+}) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const { activeView, setActiveView, openNewTaskInspector, setSettingsOpen, density } = useUiStore(
@@ -130,6 +138,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <QuickInboxBar />
 
             <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+              <NotificationCenter />
+              {onOpenShortcuts && (
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  onClick={onOpenShortcuts}
+                  title="میانبرهای کیبورد (?)"
+                  aria-label="راهنمای میانبرهای کیبورد"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                </Button>
+              )}
               <Button
                 size="icon"
                 variant="secondary"

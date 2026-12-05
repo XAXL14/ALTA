@@ -30,6 +30,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { hexToRgba } from '@/components/common/CategoryBadge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { VirtualList } from '@/components/common/VirtualList';
+import { CommandCenterBento } from '@/components/os/CommandCenterBento';
 import { TaskCard } from '@/components/task/TaskCard';
 import { Button, Input } from '@/components/ui/primitives';
 import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
@@ -538,6 +539,9 @@ export function TodayView() {
             </div>
           </div>
         </div>
+
+        {/* ALTA Command Center Dynamic Bento Grid */}
+        <CommandCenterBento dateISO={selectedDateISO} />
 
         {/* Daily Capacity Bento Bar */}
         <section className="rounded-2xl bento-card p-4 flex flex-col gap-2">

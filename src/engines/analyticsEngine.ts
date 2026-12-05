@@ -1,4 +1,10 @@
-import { buildYearlyContributionGrid, getHabitStats, type HeatmapDayCell } from '@/engines/habitEngine';
+import {
+  buildYearlyContributionGrid,
+  computePeriodComparison,
+  getHabitStats,
+  type HeatmapDayCell,
+  type PeriodComparisonSummary
+} from '@/engines/habitEngine';
 import { getProjectedTasksForRange } from '@/engines/recurrenceEngine';
 import type { Category, Habit, PomodoroLog, ProjectedTask, Task } from '@/types/models';
 import {
@@ -42,6 +48,7 @@ export interface AnalyticsBundleResult {
   donutBreakdown: DonutCategoryPoint[];
   donutTotalMinutes: number;
   yearlyGrid: HeatmapDayCell[][];
+  periodComparison: PeriodComparisonSummary;
 }
 
 export function computeRangeProjections(params: {
@@ -136,6 +143,7 @@ export function computeAnalyticsBundle(params: {
   const donutTotal = rawDonut.reduce((s, d) => s + d.value, 0);
   const topItem = [...rawDonut].sort((a, b) => b.value - a.value)[0];
   const yearlyGrid = buildYearlyContributionGrid(habits, tasks, logs, todayISO);
+  const periodComparison = computePeriodComparison(habits, tasks, logs, todayISO, 30);
 
   return {
     completionRate: plan > 0 ? Math.round((comp / plan) * 100) : 0,
@@ -149,6 +157,7 @@ export function computeAnalyticsBundle(params: {
     categoryEstimateVsActual: estVsAct,
     donutBreakdown: rawDonut,
     donutTotalMinutes: donutTotal,
-    yearlyGrid
+    yearlyGrid,
+    periodComparison
   };
 }

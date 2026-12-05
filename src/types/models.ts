@@ -3,7 +3,12 @@ export type TaskStatus = 'pending' | 'completed';
 export type TaskBucket = 'inbox' | 'scheduled' | 'recurring';
 export type EnergyLevel = 'deep' | 'medium' | 'light';
 export type TimeOfDay = 'day' | 'evening';
-export type AmbientSoundMode = 'silent' | 'brown_noise' | 'soft_rain';
+export type AmbientSoundMode =
+  | 'silent'
+  | 'brown_noise'
+  | 'soft_rain'
+  | 'forest_wind'
+  | 'deep_drone';
 export type PerformanceMode = 'auto' | 'quality' | 'performance';
 export type AppView =
   | 'today'
