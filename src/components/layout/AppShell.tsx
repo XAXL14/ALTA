@@ -15,6 +15,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { QuickInboxBar } from '@/components/layout/QuickInboxBar';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { UndoToast } from '@/components/common/UndoToast';
 import { Button } from '@/components/ui/primitives';
 import { usePomodoroStore } from '@/store/usePomodoroStore';
 import { useUiStore } from '@/store/useUiStore';
@@ -70,14 +71,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }))
   );
 
-  const { undoStack, redoStack, undo, redo, toasts, dismissToast } = useUndoStore(
+  const { undoStack, redoStack, undo, redo } = useUndoStore(
     useShallow((s) => ({
       undoStack: s.undoStack,
       redoStack: s.redoStack,
       undo: s.undo,
-      redo: s.redo,
-      toasts: s.toasts,
-      dismissToast: s.dismissToast
+      redo: s.redo
     }))
   );
 
@@ -116,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content Workspace */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen circadian-surface">
         {!isZenMode && (
           <header className="sticky top-0 z-10 glass-sticky safe-top px-3 sm:px-6 pb-3 flex items-start sm:items-center gap-2.5">
             <button
@@ -233,45 +232,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       )}
 
-      {/* Toast Stack with Undo Trigger */}
-      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 end-4 z-50 flex flex-col gap-2 max-w-[min(360px,calc(100vw-2rem))]">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={cn(
-              'rounded-xl bento-elevated px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-3 border-s-4',
-              toast.variant === 'success' && 'border-s-emerald-400',
-              toast.variant === 'warning' && 'border-s-amber-400',
-              toast.variant === 'danger' && 'border-s-rose-400',
-              toast.variant === 'info' && 'border-s-indigo-400'
-            )}
-          >
-            <span className="text-[var(--text-primary)]">{toast.message}</span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {toast.undoEntryId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void undo();
-                    dismissToast(toast.id);
-                  }}
-                  className="px-2 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 font-semibold cursor-pointer"
-                >
-                  بازگردانی
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => dismissToast(toast.id)}
-                className="text-[var(--text-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
-                aria-label="بستن پیام"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <UndoToast />
     </div>
   );
 }

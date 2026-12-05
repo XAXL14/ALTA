@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
+  TouchSensor,
+  closestCenter,
+  pointerWithin,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent
 } from '@dnd-kit/core';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -24,9 +28,11 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { hexToRgba } from '@/components/common/CategoryBadge';
+import { EmptyState } from '@/components/common/EmptyState';
 import { VirtualList } from '@/components/common/VirtualList';
 import { TaskCard } from '@/components/task/TaskCard';
 import { Button, Input } from '@/components/ui/primitives';
+import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
@@ -343,7 +349,35 @@ export function TodayView() {
     return slots;
   }, []);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const [nowMinutes, setNowMinutes] = useState(() => {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  });
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const d = new Date();
+      setNowMinutes(d.getHours() * 60 + d.getMinutes());
+    }, 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const currentTimeTopPx =
+    isToday && nowMinutes >= TIMELINE_START_MINUTES && nowMinutes <= TIMELINE_END_MINUTES
+      ? ((nowMinutes - TIMELINE_START_MINUTES) / 60) * HOUR_HEIGHT_PX
+      : null;
+
+  const selectedDayInfo = useMemo(() => getIranianCalendarDayInfo(selectedDateISO), [selectedDateISO]);
+
+  const timelineCollisionDetection: CollisionDetection = (args) => {
+    const pointer = pointerWithin(args);
+    return pointer.length > 0 ? pointer : closestCenter(args);
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+  );
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
@@ -430,17 +464,34 @@ export function TodayView() {
   };
 
   return (
-    <DndContext sensors={sensors} onDragEnd={(e) => void handleDragEnd(e)}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={timelineCollisionDetection}
+      onDragEnd={(e) => void handleDragEnd(e)}
+    >
       <div className="flex flex-col gap-5">
         {/* Header & Rituals Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-wrap min-w-0">
+          <div className="flex items-center gap-2.5 flex-wrap min-w-0">
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
               {isToday ? 'برنامه امروز' : 'برنامه روز'}
             </h1>
             <span className="px-3 py-1 rounded-xl bento-card text-xs font-medium text-[var(--text-secondary)] tabular-nums">
               {formatJalaliFull(selectedDateISO)}
             </span>
+            {selectedDayInfo.events[0] && (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium border',
+                  selectedDayInfo.isOfficialHoliday
+                    ? 'bg-rose-500/12 border-rose-500/30 text-[var(--status-danger)]'
+                    : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
+                )}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{selectedDayInfo.events[0].title}</span>
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -508,10 +559,10 @@ export function TodayView() {
           <div className="h-2 rounded-full bg-[var(--bg-input)] overflow-hidden">
             <div
               className={cn(
-                'h-full rounded-full transition-all duration-300',
+                'h-full rounded-full transition-[width] duration-300',
                 isOverloaded
                   ? 'bg-gradient-to-r from-amber-500 to-rose-500'
-                  : 'bg-gradient-to-r from-indigo-500 to-emerald-400'
+                  : 'bg-gradient-to-r from-[var(--accent-primary)] to-emerald-400'
               )}
               style={{ width: `${capacityPct}%` }}
             />
@@ -526,7 +577,7 @@ export function TodayView() {
             <section className="rounded-2xl bento-card p-4 sm:p-5 relative overflow-hidden">
               <div
                 className="pointer-events-none absolute -top-24 -end-24 w-56 h-56 rounded-full opacity-20 blur-3xl"
-                style={{ background: 'radial-gradient(circle, #818cf8, transparent 70%)' }}
+                style={{ background: 'radial-gradient(circle, var(--accent-primary), transparent 70%)' }}
               />
               <div className="flex items-center justify-between gap-2 mb-3 relative">
                 <h2 className="text-sm font-bold flex items-center gap-2">
@@ -612,9 +663,14 @@ export function TodayView() {
                   </span>
                 </div>
                 {daySplitTasks.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[var(--border-hairline)] py-6 text-center text-xs text-[var(--text-muted)]">
-                    کاری در بخش روز وجود ندارد.
-                  </div>
+                  <EmptyState
+                    compact
+                    icon={Sun}
+                    title="برنامه روزانه خالی است"
+                    description="کاری برای این بازه وجود ندارد؛ یک کار جدید اضافه یا از صندوق منتقل کنید."
+                    actionLabel="افزودن کار"
+                    onAction={() => openNewTaskInspector({ dateISO: selectedDateISO })}
+                  />
                 ) : (
                   <div className="flex flex-col gap-2">
                     {daySplitTasks.map((t) => (
@@ -837,6 +893,20 @@ export function TodayView() {
                       }
                     />
                   ))}
+
+                  {currentTimeTopPx !== null && (
+                    <div
+                      aria-label="زمان کنونی"
+                      style={{ top: `${currentTimeTopPx}px` }}
+                      className="absolute inset-x-0 z-20 pointer-events-none flex items-center"
+                    >
+                      <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-danger)] shadow-[0_0_8px_var(--status-danger)] -ms-1 shrink-0" />
+                      <div className="flex-1 h-[2px] bg-[var(--status-danger)]/85" />
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--status-danger)] text-white tabular-nums me-1">
+                        {toPersianDigits(minutesToTimeString(nowMinutes))}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="absolute top-0 bottom-0 start-14 end-1 pointer-events-none">
                     {timelineBlocks.map((block) => (

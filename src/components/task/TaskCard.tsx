@@ -1,10 +1,13 @@
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  AlertCircle,
+  ArrowDown,
   Check,
   Clock,
   Flame,
   GripVertical,
+  Minus,
   Moon,
   Pencil,
   Repeat,
@@ -33,9 +36,9 @@ interface TaskCardProps {
 }
 
 const PRIORITY_STYLES = {
-  high: { label: 'بالا', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/25' },
-  medium: { label: 'متوسط', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/25' },
-  low: { label: 'پایین', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' }
+  high: { label: 'بالا', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30', icon: AlertCircle },
+  medium: { label: 'متوسط', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30', icon: Minus },
+  low: { label: 'پایین', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', icon: ArrowDown }
 } as const;
 
 const ENERGY_LABELS = {
@@ -66,6 +69,7 @@ export function TaskCard({
   const doneSubtasks = task.subtasks.filter((s) => s.done).length;
   const totalSubtasks = task.subtasks.length;
   const pStyle = PRIORITY_STYLES[task.priority];
+  const PriorityIcon = pStyle.icon;
 
   const style: React.CSSProperties = {
     borderInlineStartWidth: '3px',
@@ -79,7 +83,7 @@ export function TaskCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/80 hover:border-[var(--border-strong)] transition-all flex items-start gap-2.5 min-w-0',
+        'group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/85 hover:border-[var(--border-strong)] transition-[background-color,border-color,opacity,transform] duration-150 flex items-start gap-2.5 min-w-0',
         compact ? 'p-2.5' : 'p-3.5',
         task.completed && 'opacity-60',
         isDragging && 'opacity-80 shadow-2xl z-30'
@@ -131,7 +135,7 @@ export function TaskCard({
           <div className="mt-2 flex items-center gap-2 min-w-0">
             <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-input)] overflow-hidden">
               <div
-                className="h-full rounded-full transition-all"
+                className="h-full rounded-full transition-[width] duration-200"
                 style={{
                   width: `${Math.round((doneSubtasks / totalSubtasks) * 100)}%`,
                   backgroundColor: catColor
@@ -162,8 +166,9 @@ export function TaskCard({
             </span>
           )}
 
-          <span className={cn('px-1.5 py-0.5 rounded-md border text-[11px] font-medium shrink-0', pStyle.cls)}>
-            {pStyle.label}
+          <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-medium shrink-0', pStyle.cls)}>
+            <PriorityIcon className="w-3 h-3 shrink-0" />
+            <span>{pStyle.label}</span>
           </span>
 
           <span className="px-1.5 py-0.5 rounded-md bg-[var(--bg-input)] text-[11px] text-[var(--text-muted)] shrink-0">

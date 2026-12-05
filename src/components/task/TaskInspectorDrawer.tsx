@@ -360,7 +360,7 @@ export function TaskInspectorDrawer() {
                         type="button"
                         onClick={() => setCategoryId(cat.id)}
                         className={cn(
-                          'px-2.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all cursor-pointer min-w-0',
+                          'px-2.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-2 transition-[background-color,border-color,color] cursor-pointer min-w-0',
                           active
                             ? 'text-[var(--text-primary)] shadow-sm'
                             : 'border-[var(--border-hairline)] bg-[var(--bg-input)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'

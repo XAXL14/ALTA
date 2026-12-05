@@ -44,7 +44,7 @@ const QUADRANTS: Array<{
     id: 'q2',
     title: 'مهم و غیرفوری',
     subtitle: 'برنامه‌ریزی و تمرکز عمیق',
-    accent: '#818cf8',
+    accent: '#8B5CF6',
     isUrgent: false,
     isImportant: true
   },
@@ -82,7 +82,7 @@ function DraggableQuadTask({
     data: { task }
   });
 
-  const catColor = category?.color ?? '#818cf8';
+  const catColor = category?.color ?? '#8B5CF6';
 
   return (
     <div
@@ -160,7 +160,7 @@ function QuadrantDropBox({
       ref={setNodeRef}
       data-quadrant={quadrant.id}
       className={cn(
-        'rounded-2xl bento-card p-4 flex flex-col gap-3 min-h-[260px] transition-all min-w-0',
+        'rounded-2xl bento-card p-4 flex flex-col gap-3 min-h-[260px] transition-[background-color,box-shadow] min-w-0',
         isOver && 'ring-2 ring-indigo-400/50 bg-indigo-500/10'
       )}
     >

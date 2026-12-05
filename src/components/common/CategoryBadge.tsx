@@ -10,8 +10,10 @@ import {
   Sparkles,
   Wallet
 } from 'lucide-react';
+import { useUiStore } from '@/store/useUiStore';
 import type { Category, CategoryIconName } from '@/types/models';
 import { cn } from '@/utils/cn';
+import { blendOnSurface, ensureAccessibleColor } from '@/utils/contrastAudit';
 
 const ICON_MAP: Record<CategoryIconName, React.ComponentType<{ className?: string }>> = {
   GraduationCap,
@@ -57,7 +59,13 @@ export function CategoryBadge({
   compact?: boolean;
   className?: string;
 }) {
+  const theme = useUiStore((s) => s.theme);
   if (!category) return null;
+
+  const baseBg = theme === 'dark' ? '#181818' : '#ffffff';
+  const pillSurface = blendOnSurface(category.color, baseBg, theme === 'dark' ? 0.16 : 0.12);
+  const accessibleFg = ensureAccessibleColor(category.color, pillSurface, 4.5);
+
   return (
     <span
       className={cn(
@@ -66,9 +74,9 @@ export function CategoryBadge({
         className
       )}
       style={{
-        backgroundColor: hexToRgba(category.color, 0.14),
-        color: category.color,
-        border: `1px solid ${hexToRgba(category.color, 0.28)}`
+        backgroundColor: pillSurface,
+        color: accessibleFg,
+        border: `1px solid ${hexToRgba(category.color, 0.34)}`
       }}
     >
       <CategoryIcon icon={category.icon} className={compact ? 'w-3 h-3 shrink-0' : 'w-3.5 h-3.5 shrink-0'} />

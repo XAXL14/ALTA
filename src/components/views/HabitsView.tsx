@@ -215,7 +215,7 @@ export function HabitsView() {
                             : undefined
                         }
                         className={cn(
-                          'rounded-xl border py-2 px-1 flex flex-col items-center gap-1 transition-all cursor-pointer min-w-0',
+                          'rounded-xl border py-2 px-1 flex flex-col items-center gap-1 transition-[background-color,border-color,color] cursor-pointer min-w-0',
                           checked
                             ? 'text-zinc-950 font-bold shadow-sm'
                             : isToday

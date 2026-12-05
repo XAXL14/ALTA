@@ -178,7 +178,7 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
   return (
     <aside
       className={cn(
-        'h-full bg-[var(--bg-card)] border-e border-[var(--border-hairline)] flex flex-col transition-all duration-200 select-none',
+        'h-full bg-[var(--bg-card)] border-e border-[var(--border-hairline)] flex flex-col transition-[width] duration-200 select-none',
         collapsed ? 'w-[74px]' : 'w-[272px]'
       )}
     >

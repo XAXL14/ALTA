@@ -53,7 +53,7 @@ function GlassRTLTooltip({
         {payload.map((entry, idx) => (
           <div key={idx} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color ?? '#818cf8' }} />
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color ?? '#8B5CF6' }} />
               {entry.name}
             </span>
             <span className="font-bold text-[var(--text-primary)] tabular-nums">

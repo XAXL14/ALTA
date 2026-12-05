@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
+import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { cn } from '@/utils/cn';
 import {
   PERSIAN_MONTH_NAMES,
@@ -12,7 +13,6 @@ import {
   getNextSaturdayISO,
   getSatWeekIndex,
   getTodayISO,
-  isFridayISO,
   jalaliPartsToISO
 } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
@@ -189,25 +189,39 @@ export function JalaliDatePicker({
               const iso = jalaliPartsToISO(viewJy, viewJm, jd);
               const isSelected = iso === valueISO;
               const isToday = iso === todayISO;
-              const isFri = isFridayISO(iso);
+              const info = getIranianCalendarDayInfo(iso);
 
               return (
                 <button
                   key={iso}
                   type="button"
                   onClick={() => selectDate(iso)}
+                  title={info.primaryLabel ?? formatJalaliFull(iso)}
                   className={cn(
-                    'h-8 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer flex items-center justify-center',
+                    'h-8 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer flex flex-col items-center justify-center relative',
                     isSelected
-                      ? 'bg-indigo-500 text-white font-bold shadow-sm'
+                      ? 'bg-[var(--accent-primary)] text-white font-bold shadow-sm'
                       : isToday
-                        ? 'border border-sky-400/70 text-sky-300 hover:bg-[var(--bg-hover)]'
-                        : isFri
-                          ? 'text-rose-400 hover:bg-rose-500/10'
+                        ? 'border border-sky-400/70 text-[var(--accent-cyan)] hover:bg-[var(--bg-hover)]'
+                        : info.isHolidayOrFriday
+                          ? 'text-[var(--status-danger)] hover:bg-rose-500/10 font-semibold'
                           : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                   )}
                 >
-                  {toPersianDigits(jd)}
+                  <span>{toPersianDigits(jd)}</span>
+                  {info.events.length > 0 && (
+                    <Sparkles
+                      aria-hidden="true"
+                      className={cn(
+                        'w-2 h-2 absolute bottom-0.5',
+                        isSelected
+                          ? 'text-white'
+                          : info.isOfficialHoliday
+                            ? 'text-[var(--status-danger)]'
+                            : 'text-[var(--status-warning)]'
+                      )}
+                    />
+                  )}
                 </button>
               );
             })}

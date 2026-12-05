@@ -17,7 +17,7 @@ export const categoryRepo = {
     const category: Category = {
       id: crypto.randomUUID(),
       name: input.name.trim() || 'دسته جدید',
-      color: input.color || '#818cf8',
+      color: input.color || '#8B5CF6',
       icon: input.icon || 'Layers',
       order: maxOrder + 1,
       createdAt: now,

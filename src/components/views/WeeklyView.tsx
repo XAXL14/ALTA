@@ -1,67 +1,128 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
+  TouchSensor,
   closestCorners,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent
 } from '@dnd-kit/core';
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, ChevronLeft, ChevronRight, Clock, Plus, Repeat } from 'lucide-react';
+import {
+  CalendarX2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Inbox,
+  Plus,
+  Repeat,
+  Sparkles
+} from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon, hexToRgba } from '@/components/common/CategoryBadge';
+import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/primitives';
+import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
-import { useTasksForRange } from '@/hooks/useScopedTasks';
+import { useTasksForRangeAndInbox } from '@/hooks/useScopedTasks';
 import { useFilterStore } from '@/store/useFilterStore';
 import { useUiStore } from '@/store/useUiStore';
 import { useUndoStore } from '@/store/useUndoStore';
 import type { Category, ProjectedTask } from '@/types/models';
 import { cn } from '@/utils/cn';
+import { blendOnSurface, ensureAccessibleColor } from '@/utils/contrastAudit';
 import {
   addDaysISO,
   formatJalaliMonthDay,
   getJalaliWeekDaysISO,
   getTodayISO,
-  getWeekdayFull,
-  isFridayISO
+  getWeekdayFull
 } from '@/utils/jalaliDate';
-import { toPersianDigits } from '@/utils/persianDigits';
+import { formatMinutesPersian, toPersianDigits } from '@/utils/persianDigits';
 import { runWorkerProjectRange } from '@/workers/workerClient';
+
+const DRAG_ID_SEP = '::';
+
+function resolveDayCollisionTarget(
+  overId: string,
+  overData: { type?: string; dateISO?: string } | undefined
+): { kind: 'day'; dateISO: string } | { kind: 'inbox' } | null {
+  if (overId === 'inbox-rail' || overData?.type === 'inbox') {
+    return { kind: 'inbox' };
+  }
+  if (overId.startsWith('day-')) {
+    return { kind: 'day', dateISO: overId.slice(4) };
+  }
+  if (overData?.dateISO) {
+    return { kind: 'day', dateISO: overData.dateISO };
+  }
+  if (overId.includes(DRAG_ID_SEP)) {
+    const [prefix] = overId.split(DRAG_ID_SEP);
+    if (prefix === 'inbox') return { kind: 'inbox' };
+    return { kind: 'day', dateISO: prefix };
+  }
+  return null;
+}
+
+const weeklyCollisionDetection: CollisionDetection = (args) => {
+  const pointerCollisions = pointerWithin(args);
+  if (pointerCollisions.length > 0) {
+    return pointerCollisions;
+  }
+  return closestCorners(args);
+};
 
 function SortableWeekTaskCard({
   task,
   category,
+  surfaceTheme,
+  dragPrefix,
   onToggle,
   onEdit
 }: {
   task: ProjectedTask;
   category: Category | undefined;
+  surfaceTheme: 'dark' | 'light';
+  dragPrefix: string;
   onToggle: (t: ProjectedTask) => void;
   onEdit: (t: ProjectedTask) => void;
 }) {
-  const dragId = `${task.instanceDateISO}::${task.id}`;
+  const dragId = `${dragPrefix}${DRAG_ID_SEP}${task.id}`;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: dragId,
-    data: { task, dateISO: task.instanceDateISO }
+    data: { task, dateISO: dragPrefix === 'inbox' ? null : task.instanceDateISO }
   });
 
-  const catColor = category?.color ?? '#818cf8';
+  const rawCatColor = category?.color ?? '#8B5CF6';
+  const baseBg = surfaceTheme === 'dark' ? '#181818' : '#ffffff';
+  const cardSurface = blendOnSurface(rawCatColor, baseBg, surfaceTheme === 'dark' ? 0.14 : 0.09);
+  const catFg = ensureAccessibleColor(rawCatColor, cardSurface, 4.5);
 
   const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
-    backgroundColor: hexToRgba(catColor, 0.14),
-    borderColor: hexToRgba(catColor, 0.3),
+    backgroundColor: cardSurface,
+    borderColor: hexToRgba(rawCatColor, 0.34),
     borderInlineStartWidth: '3px',
-    borderInlineStartColor: catColor
+    borderInlineStartColor: rawCatColor
   };
 
   return (
@@ -71,9 +132,9 @@ function SortableWeekTaskCard({
       {...attributes}
       {...listeners}
       className={cn(
-        'rounded-xl border p-2.5 flex flex-col gap-1.5 cursor-grab active:cursor-grabbing min-w-0 transition-opacity',
+        'rounded-xl border p-2.5 flex flex-col gap-1.5 cursor-grab active:cursor-grabbing min-w-0 transition-opacity touch-none',
         task.completed && 'opacity-55',
-        isDragging && 'opacity-40'
+        isDragging && 'opacity-35'
       )}
     >
       <div className="flex items-start gap-2 min-w-0">
@@ -88,7 +149,7 @@ function SortableWeekTaskCard({
             'mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer',
             task.completed
               ? 'bg-emerald-500 border-emerald-400 text-white'
-              : 'border-[var(--border-strong)] hover:border-indigo-400'
+              : 'border-[var(--border-strong)] hover:border-violet-400'
           )}
           aria-label="تکمیل کار"
         >
@@ -111,20 +172,20 @@ function SortableWeekTaskCard({
 
       <div className="flex flex-wrap items-center gap-1 min-w-0">
         {category && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium truncate" style={{ color: catColor }}>
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold truncate" style={{ color: catFg }}>
             <CategoryIcon icon={category.icon} className="w-3 h-3 shrink-0" />
             <span className="truncate">{category.name}</span>
           </span>
         )}
         {task.startTime && (
-          <span className="ms-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--bg-canvas)]/70 text-[10px] text-[var(--text-secondary)] tabular-nums shrink-0">
+          <span className="ms-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--bg-canvas)]/75 text-[10px] text-[var(--text-secondary)] tabular-nums shrink-0">
             <Clock className="w-2.5 h-2.5" />
             {toPersianDigits(task.startTime)}
             {task.endTime ? `–${toPersianDigits(task.endTime)}` : ''}
           </span>
         )}
         {task.isRecurring && (
-          <span className="inline-flex items-center text-[10px] text-indigo-300 shrink-0" title="تکرارشونده">
+          <span className="inline-flex items-center gap-0.5 text-[10px] text-[var(--accent-primary-ink)] shrink-0" title="تکرارشونده">
             <Repeat className="w-3 h-3" />
           </span>
         )}
@@ -138,6 +199,7 @@ function WeeklyDayColumn({
   todayISO,
   tasks,
   catMap,
+  surfaceTheme,
   onAdd,
   onToggle,
   onEdit
@@ -146,41 +208,73 @@ function WeeklyDayColumn({
   todayISO: string;
   tasks: ProjectedTask[];
   catMap: Map<string, Category>;
+  surfaceTheme: 'dark' | 'light';
   onAdd: (iso: string) => void;
   onToggle: (t: ProjectedTask) => void;
   onEdit: (t: ProjectedTask) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
-    id: `week-col-${dayISO}`,
-    data: { dateISO: dayISO }
+    id: `day-${dayISO}`,
+    data: { type: 'day', dateISO: dayISO }
   });
 
   const isToday = dayISO === todayISO;
-  const isFri = isFridayISO(dayISO);
-  const itemIds = tasks.map((t) => `${dayISO}::${t.id}`);
+  const calInfo = getIranianCalendarDayInfo(dayISO);
+  const itemIds = tasks.map((t) => `${dayISO}${DRAG_ID_SEP}${t.id}`);
+  const pendingMins = tasks.filter((t) => !t.completed).reduce((s, t) => s + t.estimatedMinutes, 0);
 
   return (
     <section
       ref={setNodeRef}
       data-week-date={dayISO}
+      data-droppable-id={`day-${dayISO}`}
       className={cn(
-        'rounded-2xl bento-card p-3 flex flex-col gap-2.5 min-h-[340px] min-w-0 transition-colors',
-        isToday && 'border-indigo-500/50 ring-1 ring-indigo-500/20',
-        isFri && 'bg-rose-500/[0.03]',
-        isOver && 'bg-indigo-500/10 border-indigo-400/50'
+        'rounded-2xl bento-card p-3 flex flex-col gap-2.5 min-h-[340px] min-w-[240px] lg:min-w-0 snap-start transition-colors',
+        isToday && 'border-[var(--accent-primary)]/60 ring-1 ring-[var(--accent-primary)]/25',
+        calInfo.isHolidayOrFriday && 'bg-rose-500/[0.04]',
+        isOver && 'bg-violet-500/12 border-violet-400/60 ring-1 ring-violet-400/35'
       )}
     >
-      <header className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className={cn('text-xs font-bold', isFri && 'text-rose-400')}>{getWeekdayFull(dayISO)}</span>
+      <header className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
+        <div className="min-w-0 flex flex-col gap-0.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className={cn('text-xs font-bold', calInfo.isHolidayOrFriday && 'text-[var(--status-danger)]')}>
+              {getWeekdayFull(dayISO)}
+            </span>
             {isToday && (
-              <span className="px-1.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-[10px] font-bold">
+              <span className="px-1.5 py-0.5 rounded-md bg-violet-500/20 text-[var(--accent-primary-ink)] text-[10px] font-bold">
                 امروز
               </span>
             )}
+            {calInfo.events.length > 0 && (
+              <span
+                title={calInfo.primaryLabel ?? ''}
+                className={cn(
+                  'inline-flex items-center gap-0.5 text-[10px]',
+                  calInfo.isOfficialHoliday ? 'text-[var(--status-danger)]' : 'text-[var(--status-warning)]'
+                )}
+              >
+                <Sparkles className="w-3 h-3" />
+              </span>
+            )}
           </div>
-          <div className="text-[11px] text-[var(--text-muted)] tabular-nums">{formatJalaliMonthDay(dayISO)}</div>
+          <div className="text-[11px] text-[var(--text-muted)] tabular-nums flex items-center gap-2">
+            <span>{formatJalaliMonthDay(dayISO)}</span>
+            {pendingMins > 0 && (
+              <span className="text-[10px] text-[var(--text-subtle)]">({formatMinutesPersian(pendingMins)})</span>
+            )}
+          </div>
+          {calInfo.events[0] && (
+            <span
+              className={cn(
+                'text-[10px] truncate',
+                calInfo.isOfficialHoliday ? 'text-[var(--status-danger)]' : 'text-[var(--text-muted)]'
+              )}
+              title={calInfo.events.map((e) => e.title).join(' · ')}
+            >
+              {calInfo.events[0].title}
+            </span>
+          )}
         </div>
         <button
           type="button"
@@ -193,17 +287,23 @@ function WeeklyDayColumn({
       </header>
 
       <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
-        <div className="flex-1 flex flex-col gap-2 min-h-[120px]">
+        <div className="flex-1 flex flex-col gap-2 min-h-[160px]">
           {tasks.length === 0 ? (
-            <div className="flex-1 rounded-xl border border-dashed border-[var(--border-hairline)] flex items-center justify-center text-[11px] text-[var(--text-subtle)] p-2">
-              بدون برنامه
-            </div>
+            <EmptyState
+              compact
+              icon={CalendarX2}
+              title="بدون برنامه"
+              description="کارها را به این ستون بکشید یا اضافه کنید."
+              className="flex-1"
+            />
           ) : (
             tasks.map((t) => (
               <SortableWeekTaskCard
-                key={`${dayISO}::${t.id}`}
+                key={`${dayISO}${DRAG_ID_SEP}${t.id}`}
                 task={t}
                 category={catMap.get(t.categoryId)}
+                surfaceTheme={surfaceTheme}
+                dragPrefix={dayISO}
                 onToggle={onToggle}
                 onEdit={onEdit}
               />
@@ -215,13 +315,86 @@ function WeeklyDayColumn({
   );
 }
 
+function WeeklyInboxRail({
+  inboxTasks,
+  catMap,
+  surfaceTheme,
+  onAdd,
+  onToggle,
+  onEdit
+}: {
+  inboxTasks: ProjectedTask[];
+  catMap: Map<string, Category>;
+  surfaceTheme: 'dark' | 'light';
+  onAdd: () => void;
+  onToggle: (t: ProjectedTask) => void;
+  onEdit: (t: ProjectedTask) => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: 'inbox-rail',
+    data: { type: 'inbox', dateISO: null }
+  });
+
+  const itemIds = inboxTasks.map((t) => `inbox${DRAG_ID_SEP}${t.id}`);
+
+  return (
+    <section
+      ref={setNodeRef}
+      data-droppable-id="inbox-rail"
+      className={cn(
+        'rounded-2xl bento-card p-3 flex flex-col gap-2.5 transition-colors',
+        isOver && 'bg-sky-500/12 border-sky-400/60 ring-1 ring-sky-400/35'
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Inbox className="w-4 h-4 text-sky-400" />
+          <h2 className="text-xs font-bold text-[var(--text-primary)]">
+            صندوق ورودی هفته ({toPersianDigits(inboxTasks.length)})
+          </h2>
+          <span className="text-[11px] text-[var(--text-muted)] hidden sm:inline">
+            برای زمان‌بندی، کارها را مستقیم به ستون روزهای هفته بکشید
+          </span>
+        </div>
+        <Button size="sm" variant="secondary" onClick={onAdd} className="h-7 text-xs">
+          <Plus className="w-3.5 h-3.5" />
+          افزودن به صندوق
+        </Button>
+      </div>
+
+      <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
+        {inboxTasks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] py-3 px-4 text-center text-[11px] text-[var(--text-subtle)]">
+            همه کارهای صندوق ورودی زمان‌بندی شده‌اند؛ برای بازگرداندن کار به صندوق، آن را اینجا رها کنید.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-44 overflow-y-auto pe-1">
+            {inboxTasks.slice(0, 24).map((t) => (
+              <SortableWeekTaskCard
+                key={`inbox${DRAG_ID_SEP}${t.id}`}
+                task={t}
+                category={catMap.get(t.categoryId)}
+                surfaceTheme={surfaceTheme}
+                dragPrefix="inbox"
+                onToggle={onToggle}
+                onEdit={onEdit}
+              />
+            ))}
+          </div>
+        )}
+      </SortableContext>
+    </section>
+  );
+}
+
 export function WeeklyView() {
-  const { anchorISO, setAnchorISO, openNewTaskInspector, openEditTaskInspector } = useUiStore(
+  const { anchorISO, setAnchorISO, openNewTaskInspector, openEditTaskInspector, theme } = useUiStore(
     useShallow((s) => ({
       anchorISO: s.weeklyAnchorISO,
       setAnchorISO: s.setWeeklyAnchorISO,
       openNewTaskInspector: s.openNewTaskInspector,
-      openEditTaskInspector: s.openEditTaskInspector
+      openEditTaskInspector: s.openEditTaskInspector,
+      theme: s.theme
     }))
   );
   const { visibleCats, toggleCalendarCategory, resetCalendarCategories } = useFilterStore(
@@ -239,6 +412,7 @@ export function WeeklyView() {
   );
 
   const [draggingTask, setDraggingTask] = useState<ProjectedTask | null>(null);
+  const [showInboxRail, setShowInboxRail] = useState(true);
 
   const todayISO = getTodayISO();
   const weekDays = useMemo(() => getJalaliWeekDaysISO(anchorISO), [anchorISO]);
@@ -246,7 +420,7 @@ export function WeeklyView() {
   const weekEndISO = weekDays[6];
 
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
-  const scopedTasks = useTasksForRange(weekStartISO, weekEndISO);
+  const scopedTasks = useTasksForRangeAndInbox(weekStartISO, weekEndISO);
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const allCatIds = useMemo(() => categories.map((c) => c.id), [categories]);
@@ -263,6 +437,19 @@ export function WeeklyView() {
     };
   }, [scopedTasks, weekStartISO, weekEndISO]);
 
+  const inboxTasks = useMemo<ProjectedTask[]>(() => {
+    const raw = scopedTasks.filter((t) => !t.rrule && t.dateISO === null && !t.completed && !t.deletedAt);
+    return raw
+      .filter((t) => visibleCats.length === 0 || visibleCats.includes(t.categoryId))
+      .sort((a, b) => a.order - b.order)
+      .map((t) => ({
+        ...t,
+        masterId: t.id,
+        instanceDateISO: todayISO,
+        isRecurring: false
+      }));
+  }, [scopedTasks, visibleCats, todayISO]);
+
   const filteredByDay = useMemo(() => {
     const out = new Map<string, ProjectedTask[]>();
     for (const dayISO of weekDays) {
@@ -275,7 +462,11 @@ export function WeeklyView() {
     return out;
   }, [tasksByDay, weekDays, visibleCats]);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const handleDragStart = (event: DragStartEvent) => {
     const data = event.active.data.current as { task?: ProjectedTask } | undefined;
@@ -287,45 +478,60 @@ export function WeeklyView() {
     const { active, over } = event;
     if (!over) return;
 
-    const activeData = active.data.current as { task?: ProjectedTask; dateISO?: string } | undefined;
+    const activeData = active.data.current as { task?: ProjectedTask; dateISO?: string | null } | undefined;
     const task = activeData?.task;
-    const fromDateISO = activeData?.dateISO;
-    if (!task || !fromDateISO) return;
+    if (!task) return;
+    const fromDateISO = activeData?.dateISO ?? null;
 
     const overIdStr = String(over.id);
-    const overData = over.data.current as { dateISO?: string } | undefined;
-    const targetDateISO =
-      overData?.dateISO ??
-      (overIdStr.startsWith('week-col-') ? overIdStr.replace('week-col-', '') : fromDateISO);
+    const overData = over.data.current as { type?: string; dateISO?: string } | undefined;
+    const target = resolveDayCollisionTarget(overIdStr, overData);
+    if (!target) return;
 
-    if (task.isRecurring && targetDateISO !== fromDateISO) {
-      pushToast('کارهای تکرارشونده از طریق تنظیمات RFC 5545 زمان‌بندی می‌شوند.', 'warning');
+    if (target.kind === 'inbox') {
+      if (task.isRecurring) {
+        pushToast('کارهای تکرارشونده را نمی‌توان به صندوق ورودی منتقل کرد.', 'info');
+        return;
+      }
+      if (fromDateISO === null) return;
+      const orderedIds = inboxTasks.map((t) => t.masterId);
+      orderedIds.push(task.masterId);
+      const res = await taskRepo.moveDayAndReorder(task.masterId, null, orderedIds, fromDateISO);
+      if (res) recordTaskMutation('کار به صندوق ورودی برگردانده شد', res);
       return;
     }
 
-    const currentTargetList = (tasksByDay.get(targetDateISO) ?? []).map((t) => t.masterId);
-    let orderedIds = currentTargetList.filter((id) => id !== task.masterId);
+    const targetDateISO = target.dateISO;
+    if (!weekDays.includes(targetDateISO)) return;
 
-    if (overIdStr.includes('::')) {
-      const [, overTaskId] = overIdStr.split('::');
-      const idx = orderedIds.indexOf(overTaskId);
-      if (idx >= 0) {
-        orderedIds.splice(idx, 0, task.masterId);
+    const targetList = filteredByDay.get(targetDateISO) ?? [];
+    let orderedIds = targetList.map((t) => t.masterId);
+
+    if (fromDateISO === targetDateISO) {
+      const oldIdx = targetList.findIndex((t) => `${targetDateISO}${DRAG_ID_SEP}${t.id}` === String(active.id));
+      const newIdx = targetList.findIndex((t) => `${targetDateISO}${DRAG_ID_SEP}${t.id}` === overIdStr);
+      if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
+        orderedIds = arrayMove(orderedIds, oldIdx, newIdx);
+      }
+    } else {
+      const overTaskIdx = targetList.findIndex((t) => `${targetDateISO}${DRAG_ID_SEP}${t.id}` === overIdStr);
+      orderedIds = orderedIds.filter((id) => id !== task.masterId);
+      if (overTaskIdx >= 0) {
+        orderedIds.splice(overTaskIdx, 0, task.masterId);
       } else {
         orderedIds.push(task.masterId);
       }
-    } else {
-      orderedIds.push(task.masterId);
     }
 
-    const res = await taskRepo.moveDayAndReorder(task.masterId, targetDateISO, orderedIds);
+    const res = await taskRepo.moveDayAndReorder(task.masterId, targetDateISO, orderedIds, fromDateISO);
     if (res) {
-      recordTaskMutation(
+      const msg =
         targetDateISO !== fromDateISO
-          ? `کار به ${getWeekdayFull(targetDateISO)} منتقل شد`
-          : 'ترتیب کارهای روز تغییر کرد',
-        res
-      );
+          ? task.isRecurring
+            ? `نسخه این روز به ${getWeekdayFull(targetDateISO)} جابه‌جا شد`
+            : `کار به ${getWeekdayFull(targetDateISO)} منتقل شد`
+          : 'ترتیب کارهای روز تغییر کرد';
+      recordTaskMutation(msg, res);
     }
   };
 
@@ -340,7 +546,15 @@ export function WeeklyView() {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Button
+            size="sm"
+            variant={showInboxRail ? 'primary' : 'secondary'}
+            onClick={() => setShowInboxRail((v) => !v)}
+          >
+            <Inbox className="w-3.5 h-3.5" />
+            <span>صندوق ورودی ({toPersianDigits(inboxTasks.length)})</span>
+          </Button>
           <Button
             size="icon"
             variant="secondary"
@@ -363,7 +577,7 @@ export function WeeklyView() {
         </div>
       </div>
 
-      {/* Category Filter Bar */}
+      {/* Accessible Category Filter Bar */}
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
@@ -371,7 +585,7 @@ export function WeeklyView() {
           className={cn(
             'px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
             visibleCats.length === 0
-              ? 'bg-indigo-500 border-indigo-400 text-white font-semibold'
+              ? 'bg-[var(--accent-primary)] border-white/15 text-white font-semibold'
               : 'bento-card text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           )}
         >
@@ -379,41 +593,57 @@ export function WeeklyView() {
         </button>
         {categories.map((cat) => {
           const active = visibleCats.length === 0 || visibleCats.includes(cat.id);
+          const baseSurface = theme === 'dark' ? '#181818' : '#ffffff';
+          const pillBg = blendOnSurface(cat.color, baseSurface, theme === 'dark' ? 0.16 : 0.1);
+          const iconFg = ensureAccessibleColor(cat.color, pillBg, 4.5);
           return (
             <button
               key={cat.id}
               type="button"
               onClick={() => toggleCalendarCategory(cat.id, allCatIds)}
               className={cn(
-                'px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 transition-all cursor-pointer',
-                active
-                  ? 'text-[var(--text-primary)]'
-                  : 'opacity-40 bento-card text-[var(--text-muted)]'
+                'px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 transition-[background-color,border-color,opacity] cursor-pointer',
+                active ? 'text-[var(--text-primary)]' : 'opacity-45 bento-card text-[var(--text-muted)]'
               )}
               style={
                 active
                   ? {
-                      backgroundColor: hexToRgba(cat.color, 0.14),
-                      borderColor: hexToRgba(cat.color, 0.4)
+                      backgroundColor: pillBg,
+                      borderColor: hexToRgba(cat.color, 0.42)
                     }
                   : undefined
               }
             >
-              <CategoryIcon icon={cat.icon} className="w-3.5 h-3.5" style={{ color: cat.color }} />
+              <CategoryIcon icon={cat.icon} className="w-3.5 h-3.5" style={{ color: iconFg }} />
               <span>{cat.name}</span>
             </button>
           );
         })}
       </div>
 
-      {/* 7-Day Drag-and-Drop Columns */}
+      {/* 7-Day Drag-and-Drop Columns + Inbox Rail */}
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={weeklyCollisionDetection}
         onDragStart={handleDragStart}
         onDragEnd={(e) => void handleDragEnd(e)}
+        onDragCancel={() => setDraggingTask(null)}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3">
+        {showInboxRail && (
+          <WeeklyInboxRail
+            inboxTasks={inboxTasks}
+            catMap={catMap}
+            surfaceTheme={theme}
+            onAdd={() => openNewTaskInspector({ dateISO: null })}
+            onToggle={async (tk) => {
+              const res = await taskRepo.toggleComplete(tk.masterId, tk.instanceDateISO);
+              if (res) recordTaskMutation('وضعیت کار تغییر کرد', res);
+            }}
+            onEdit={(tk) => openEditTaskInspector(tk.masterId)}
+          />
+        )}
+
+        <div className="flex lg:grid lg:grid-cols-7 gap-3 overflow-x-auto lg:overflow-x-visible snap-x snap-mandatory pb-2">
           {weekDays.map((dayISO) => (
             <WeeklyDayColumn
               key={dayISO}
@@ -421,6 +651,7 @@ export function WeeklyView() {
               todayISO={todayISO}
               tasks={filteredByDay.get(dayISO) ?? []}
               catMap={catMap}
+              surfaceTheme={theme}
               onAdd={(iso) => openNewTaskInspector({ dateISO: iso })}
               onToggle={async (tk) => {
                 const res = await taskRepo.toggleComplete(tk.masterId, tk.instanceDateISO);
@@ -431,13 +662,23 @@ export function WeeklyView() {
           ))}
         </div>
 
-        <DragOverlay>
-          {draggingTask && (
-            <div className="rounded-xl bento-elevated p-2.5 text-xs font-bold shadow-2xl w-48 truncate">
-              {draggingTask.title}
-            </div>
+        {typeof document !== 'undefined' &&
+          createPortal(
+            <DragOverlay dropAnimation={null}>
+              {draggingTask && (
+                <div className="rounded-xl bento-elevated p-2.5 border-s-4 border-s-[var(--accent-primary)] w-56 shadow-2xl pointer-events-none">
+                  <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                    {draggingTask.title}
+                  </div>
+                  <div className="flex items-center gap-2 mt-1 text-[10px] text-[var(--text-muted)]">
+                    <span>{formatMinutesPersian(draggingTask.estimatedMinutes)}</span>
+                    {draggingTask.isRecurring && <span>· تکراری</span>}
+                  </div>
+                </div>
+              )}
+            </DragOverlay>,
+            document.body
           )}
-        </DragOverlay>
       </DndContext>
     </div>
   );

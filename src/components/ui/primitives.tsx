@@ -15,13 +15,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'secondary', size = 'md', type = 'button', ...props }, ref) => {
     const variantCls = {
       primary:
-        'bg-indigo-500 text-white hover:bg-indigo-400 border border-indigo-400/30 shadow-[0_0_20px_-6px_rgba(129,140,248,0.65)]',
+        'bg-[var(--accent-primary)] text-white hover:brightness-110 border border-white/15 shadow-[0_0_20px_-6px_rgba(139,92,246,0.6)]',
       secondary:
         'bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)]',
       outline:
         'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)]',
       ghost: 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
-      danger: 'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/25'
+      danger: 'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30'
     }[variant];
 
     const sizeCls = {
@@ -36,7 +36,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          'inline-flex items-center justify-center font-medium transition-all cursor-pointer disabled:opacity-45 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 whitespace-nowrap shrink-0',
+          'inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/70 whitespace-nowrap shrink-0',
           variantCls,
           sizeCls,
           className

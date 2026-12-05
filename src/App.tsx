@@ -14,6 +14,7 @@ import { usePomodoroStore } from '@/store/usePomodoroStore';
 import { useUiStore } from '@/store/useUiStore';
 import { useUndoStore } from '@/store/useUndoStore';
 import type { AppView } from '@/types/models';
+import { applyCircadianAttribute, getCircadianInfo } from '@/utils/circadianTheme';
 import { diagnostics } from '@/utils/diagnostics';
 import { getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
@@ -176,6 +177,14 @@ export function App() {
       cancelled = true;
     };
   }, [pushToast, setDensity, setPerformanceMode, setTheme, syncPomodoroSettings]);
+
+  // Lightweight circadian cadence (updates every 20 minutes)
+  useEffect(() => {
+    const sync = () => applyCircadianAttribute(getCircadianInfo().phase);
+    sync();
+    const id = setInterval(sync, 20 * 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // Adaptive FPS watchdog: switches Auto -> performance if device drops below 35 FPS consistently
   useEffect(() => {

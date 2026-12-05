@@ -1,48 +1,10 @@
 @import "tailwindcss";
 @import "@fontsource-variable/vazirmatn";
+@import "./styles/tokens.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  :root,
-  .dark {
-    color-scheme: dark;
-    --bg-canvas: #09090b;
-    --bg-card: #111115;
-    --bg-elevated: #16161c;
-    --bg-hover: #1c1c24;
-    --bg-input: #0d0d11;
-    --border-hairline: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --inner-edge: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-    --text-primary: #fafafa;
-    --text-secondary: #d4d4d8;
-    --text-muted: #a1a1aa;
-    --text-subtle: #71717a;
-    --accent-primary: #818cf8;
-    --accent-cyan: #38bdf8;
-    --glass-bg: rgba(9, 9, 11, 0.8);
-  }
-
-  .light {
-    color-scheme: light;
-    --bg-canvas: #f4f4f5;
-    --bg-card: #ffffff;
-    --bg-elevated: #ffffff;
-    --bg-hover: #f4f4f5;
-    --bg-input: #f8fafc;
-    --border-hairline: rgba(15, 23, 42, 0.09);
-    --border-strong: rgba(15, 23, 42, 0.18);
-    --inner-edge: inset 0 1px 0 0 rgba(255, 255, 255, 0.8);
-    --text-primary: #09090b;
-    --text-secondary: #3f3f46;
-    --text-muted: #52525b;
-    --text-subtle: #71717a;
-    --accent-primary: #4f46e5;
-    --accent-cyan: #0284c7;
-    --glass-bg: rgba(244, 244, 245, 0.86);
-  }
-
   html {
     font-family: "Vazirmatn Variable", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
@@ -90,7 +52,7 @@
 .bento-elevated {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
-  box-shadow: var(--inner-edge), 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--inner-edge), var(--shadow-elevated);
 }
 
 .glass-sticky {
@@ -100,6 +62,10 @@
   border-bottom: 1px solid var(--border-hairline);
 }
 
+.circadian-surface {
+  background-image: linear-gradient(135deg, var(--circadian-tint), transparent 65%);
+}
+
 .contain-layout {
   contain: layout style;
 }
@@ -107,6 +73,55 @@
 .archive-card {
   content-visibility: auto;
   contain-intrinsic-size: 0 72px;
+}
+
+@keyframes alta-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes alta-modal-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes alta-drawer-slide {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-in {
+  animation: alta-fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.alta-modal-pop {
+  animation: alta-modal-pop 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.alta-drawer-slide {
+  animation: alta-drawer-slide 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-perf-mode='performance'] .animate-in,
+[data-perf-mode='performance'] .alta-modal-pop,
+[data-perf-mode='performance'] .alta-drawer-slide {
+  animation: none !important;
 }
 
 [data-perf-mode='performance'] .glass-sticky,

@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, Clock, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Plus, Sparkles } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon, hexToRgba } from '@/components/common/CategoryBadge';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
+import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { useTasksForRange } from '@/hooks/useScopedTasks';
 import { useFilterStore } from '@/store/useFilterStore';
 import { useUiStore } from '@/store/useUiStore';
 import type { Category, ProjectedTask } from '@/types/models';
 import { cn } from '@/utils/cn';
+import { blendOnSurface, ensureAccessibleColor } from '@/utils/contrastAudit';
 import {
   PERSIAN_WEEKDAYS_SAT_START,
   formatJalaliFull,
@@ -18,7 +20,6 @@ import {
   getJalaliParts,
   getSatWeekIndex,
   getTodayISO,
-  isFridayISO,
   jalaliPartsToISO
 } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
@@ -33,7 +34,9 @@ function CalendarLabelPill({
   category: Category | undefined;
   onClick: () => void;
 }) {
-  const catColor = category?.color ?? '#818cf8';
+  const catColor = category?.color ?? '#8B5CF6';
+  const pillBg = hexToRgba(catColor, 0.16);
+  const fgColor = ensureAccessibleColor(catColor, blendOnSurface(catColor, '#181818', 0.16), 4.5);
   return (
     <button
       type="button"
@@ -43,17 +46,17 @@ function CalendarLabelPill({
       }}
       title={`${task.title}${task.startTime ? ` (${toPersianDigits(task.startTime)})` : ''}`}
       style={{
-        backgroundColor: hexToRgba(catColor, 0.14),
+        backgroundColor: pillBg,
         borderInlineStartWidth: '3px',
         borderInlineStartColor: catColor
       }}
       className={cn(
-        'w-full h-5 rounded-md px-1.5 flex items-center gap-1 text-[10px] text-start hover:brightness-110 transition-all cursor-pointer min-w-0',
+        'w-full h-5 rounded-md px-1.5 flex items-center gap-1 text-[10px] text-start hover:brightness-110 transition-[opacity,filter] cursor-pointer min-w-0',
         task.completed && 'opacity-50 line-through'
       )}
     >
       {category && (
-        <CategoryIcon icon={category.icon} className="w-2.5 h-2.5 shrink-0 hidden sm:inline" style={{ color: catColor }} />
+        <CategoryIcon icon={category.icon} className="w-2.5 h-2.5 shrink-0 hidden sm:inline" style={{ color: fgColor }} />
       )}
       <span className="truncate flex-1 font-medium text-[var(--text-primary)]">{task.title}</span>
       {task.startTime && (
@@ -189,7 +192,7 @@ export function MonthlyView() {
               type="button"
               onClick={() => toggleCalendarCategory(cat.id, allCatIds)}
               className={cn(
-                'px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 transition-all cursor-pointer',
+                'px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 transition-[opacity,background-color,border-color] cursor-pointer',
                 active ? 'text-[var(--text-primary)]' : 'opacity-40 bento-card text-[var(--text-muted)]'
               )}
               style={
@@ -237,7 +240,7 @@ export function MonthlyView() {
                 : rawTasks.filter((t) => visibleCats.includes(t.categoryId));
 
             const isToday = cellISO === todayISO;
-            const isFri = isFridayISO(cellISO);
+            const calInfo = getIranianCalendarDayInfo(cellISO);
             const visiblePills = dayTasks.slice(0, 3);
             const overflowCount = Math.max(0, dayTasks.length - 3);
 
@@ -247,33 +250,57 @@ export function MonthlyView() {
                 onClick={() => openDayInTodayView(cellISO)}
                 role="button"
                 tabIndex={0}
+                title={calInfo.primaryLabel ?? formatJalaliFull(cellISO)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') openDayInTodayView(cellISO);
                 }}
                 className={cn(
-                  'min-h-[78px] sm:min-h-[118px] rounded-xl border p-1 sm:p-2 flex flex-col gap-1 cursor-pointer transition-all min-w-0',
+                  'min-h-[78px] sm:min-h-[122px] rounded-xl border p-1 sm:p-2 flex flex-col gap-1 cursor-pointer transition-[border-color,background-color] min-w-0',
                   isToday
-                    ? 'border-indigo-400/70 bg-indigo-500/10 ring-1 ring-indigo-500/25'
-                    : isFri
-                      ? 'border-[var(--border-hairline)] bg-rose-500/[0.04] hover:border-rose-400/40'
+                    ? 'border-[var(--accent-primary)]/70 bg-violet-500/12 ring-1 ring-violet-500/25'
+                    : calInfo.isHolidayOrFriday
+                      ? 'border-[var(--border-hairline)] bg-rose-500/[0.04] hover:border-rose-400/45'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-input)]/60 hover:border-[var(--border-strong)]'
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span
                     className={cn(
-                      'text-xs sm:text-sm font-bold tabular-nums',
-                      isToday ? 'text-indigo-300' : isFri ? 'text-rose-400' : 'text-[var(--text-primary)]'
+                      'text-xs sm:text-sm font-bold tabular-nums inline-flex items-center gap-1',
+                      isToday
+                        ? 'text-[var(--accent-primary-ink)]'
+                        : calInfo.isHolidayOrFriday
+                          ? 'text-[var(--status-danger)]'
+                          : 'text-[var(--text-primary)]'
                     )}
                   >
                     {toPersianDigits(jd)}
+                    {calInfo.events.length > 0 && (
+                      <Sparkles
+                        aria-hidden="true"
+                        className={cn(
+                          'w-2.5 h-2.5',
+                          calInfo.isOfficialHoliday ? 'text-[var(--status-danger)]' : 'text-[var(--status-warning)]'
+                        )}
+                      />
+                    )}
                   </span>
                   {isToday && (
-                    <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 text-[10px] font-bold">
+                    <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-violet-500/25 text-[var(--accent-primary-ink)] text-[10px] font-bold">
                       امروز
                     </span>
                   )}
                 </div>
+                {calInfo.events[0] && (
+                  <div
+                    className={cn(
+                      'hidden sm:block text-[9px] truncate leading-tight',
+                      calInfo.isOfficialHoliday ? 'text-[var(--status-danger)]' : 'text-[var(--text-muted)]'
+                    )}
+                  >
+                    {calInfo.events[0].title}
+                  </div>
+                )}
 
                 {/* Desktop/Tablet Color-Coded Task Pills (max 3) */}
                 <div className="hidden sm:flex flex-col gap-1 min-w-0">
@@ -293,7 +320,7 @@ export function MonthlyView() {
                     <span
                       key={`dot-${cellISO}-${t.id}`}
                       className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: catMap.get(t.categoryId)?.color ?? '#818cf8' }}
+                      style={{ backgroundColor: catMap.get(t.categoryId)?.color ?? '#8B5CF6' }}
                     />
                   ))}
                 </div>
@@ -334,9 +361,9 @@ export function MonthlyView() {
                                 type="button"
                                 onClick={() => openEditTaskInspector(t.masterId)}
                                 style={{
-                                  backgroundColor: hexToRgba(cat?.color ?? '#818cf8', 0.14),
+                                  backgroundColor: hexToRgba(cat?.color ?? '#8B5CF6', 0.14),
                                   borderInlineStartWidth: '3px',
-                                  borderInlineStartColor: cat?.color ?? '#818cf8'
+                                  borderInlineStartColor: cat?.color ?? '#8B5CF6'
                                 }}
                                 className="rounded-lg p-2 text-start flex items-center justify-between gap-2 cursor-pointer"
                               >
