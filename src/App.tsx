@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Profiler, useEffect, useState } from 'react';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import { CommandPalette } from '@/components/common/CommandPalette';
+import { DiagnosticsPanel } from '@/components/diagnostics/DiagnosticsPanel';
 import { AppShell } from '@/components/layout/AppShell';
 import { MorningPlanModal, ShutdownRitualModal } from '@/components/task/RitualModals';
 import { TaskInspectorDrawer } from '@/components/task/TaskInspectorDrawer';
@@ -19,6 +20,7 @@ import { seedInitialDatabaseIfEmpty } from '@/db/seed';
 import { runAutoRollover } from '@/engines/rolloverEngine';
 import { useAppStore } from '@/store/useAppStore';
 import type { AppView } from '@/types/models';
+import { diagnostics } from '@/utils/diagnostics';
 import { getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
 
@@ -44,6 +46,7 @@ function isTypingElement(target: EventTarget | null): boolean {
 
 export function App() {
   const [ready, setReady] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
 
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
@@ -102,10 +105,17 @@ export function App() {
     return () => clearInterval(id);
   }, [pomoStatus, tickPomodoro]);
 
-  // Global keyboard shortcuts (Ctrl+K, Ctrl+Z, Ctrl+Shift+Z, C, F, 1-6)
+  // Global keyboard shortcuts (Ctrl+Shift+D, Ctrl+K, Ctrl+Z, Ctrl+Shift+Z, C, F, 1-6)
   useEffect(() => {
+    diagnostics.startMonitoring();
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
+
+      if (mod && e.shiftKey && (e.key.toLowerCase() === 'd' || e.code === 'KeyD')) {
+        e.preventDefault();
+        setDiagnosticsOpen((prev) => !prev);
+        return;
+      }
 
       if (mod && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
         e.preventDefault();
@@ -170,22 +180,25 @@ export function App() {
   return (
     <DirectionProvider dir="rtl">
       <TooltipProvider delayDuration={250}>
-        <AppShell>
-          {activeView === 'today' && <TodayView />}
-          {activeView === 'weekly' && <WeeklyView />}
-          {activeView === 'monthly' && <MonthlyView />}
-          {activeView === 'eisenhower' && <EisenhowerView />}
-          {activeView === 'zen' && <ZenFocusView />}
-          {activeView === 'habits' && <HabitsView />}
-          {activeView === 'notes' && <DailyNotesView />}
-          {activeView === 'analytics' && <AnalyticsView />}
-        </AppShell>
+        <Profiler id={`view:${activeView}`} onRender={diagnostics.recordRender}>
+          <AppShell>
+            {activeView === 'today' && <TodayView />}
+            {activeView === 'weekly' && <WeeklyView />}
+            {activeView === 'monthly' && <MonthlyView />}
+            {activeView === 'eisenhower' && <EisenhowerView />}
+            {activeView === 'zen' && <ZenFocusView />}
+            {activeView === 'habits' && <HabitsView />}
+            {activeView === 'notes' && <DailyNotesView />}
+            {activeView === 'analytics' && <AnalyticsView />}
+          </AppShell>
+        </Profiler>
 
         <TaskInspectorDrawer />
         <CommandPalette />
         <MorningPlanModal />
         <ShutdownRitualModal />
-        <SettingsModal />
+        <SettingsModal onOpenDiagnostics={() => setDiagnosticsOpen(true)} />
+        <DiagnosticsPanel open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
       </TooltipProvider>
     </DirectionProvider>
   );

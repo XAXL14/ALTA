@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, FileText, Plus, Trash2, Upload } from 'lucide-react';
+import { Activity, Download, FileText, Plus, Trash2, Upload } from 'lucide-react';
 import { Button, Dialog, DialogContent, Input, Switch } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { exportImportRepo, settingsRepo } from '@/db/repositories/exportImportRepo';
@@ -21,7 +21,7 @@ const ICON_OPTIONS: Array<{ value: CategoryIconName; label: string }> = [
   { value: 'Briefcase', label: 'کاری' }
 ];
 
-export function SettingsModal() {
+export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () => void }) {
   const open = useAppStore((s) => s.settingsOpen);
   const setOpen = useAppStore((s) => s.setSettingsOpen);
   const theme = useAppStore((s) => s.theme);
@@ -406,6 +406,19 @@ export function SettingsModal() {
                 <Trash2 className="w-3.5 h-3.5" />
                 پاک کردن داده‌های نمونه
               </Button>
+              {import.meta.env.DEV && onOpenDiagnostics && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenDiagnostics();
+                  }}
+                >
+                  <Activity className="w-3.5 h-3.5 text-violet-400" />
+                  پنل عیب‌یابی (DEV)
+                </Button>
+              )}
             </div>
 
             {confirmClear && (

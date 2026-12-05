@@ -1,5 +1,6 @@
 import { db } from '@/db/database';
 import type { Subtask, Task, TaskOverride } from '@/types/models';
+import { measureDbQuery } from '@/utils/diagnostics';
 import { getTodayISO } from '@/utils/jalaliDate';
 
 export interface CreateTaskInput {
@@ -33,8 +34,10 @@ export interface TaskMutationResult {
 
 export const taskRepo = {
   async listActive(): Promise<Task[]> {
-    const all = await db.tasks.toArray();
-    return all.filter((t) => !t.deletedAt);
+    return measureDbQuery('tasks.listActive', async () => {
+      const all = await db.tasks.toArray();
+      return all.filter((t) => !t.deletedAt);
+    });
   },
 
   async getById(id: string): Promise<Task | null> {
