@@ -9,6 +9,8 @@ artifacts/
 .env.*
 *.keystore
 *.jks
+*.key
+*.pem
 *.p12
 *.DS_Store
 Thumbs.db

@@ -1,6 +1,6 @@
 [package]
 name = "alta"
-version = "1.0.0"
+version = "2.0.0"
 description = "ALTA — Personal Daily Planner"
 authors = ["ALTA"]
 edition = "2021"
