@@ -15,10 +15,15 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
+import { LifeBalanceRadar } from '@/components/intelligence/LifeBalanceRadar';
+import { TimeMachinePanel } from '@/components/intelligence/TimeMachinePanel';
+import { WeeklyReportCard } from '@/components/intelligence/WeeklyReportModal';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { habitRepo } from '@/db/repositories/habitRepo';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
 import { type AnalyticsBundleResult } from '@/engines/analyticsEngine';
+import { computeLifeBalance } from '@/engines/intelligence/lifeBalanceEngine';
+import { generateWeeklyIntelligenceReport } from '@/engines/intelligence/weeklyReportEngine';
 import { useTasksForRange } from '@/hooks/useScopedTasks';
 import { cn } from '@/utils/cn';
 import { addDaysISO, formatJalaliMonthDay, getTodayISO } from '@/utils/jalaliDate';
@@ -138,6 +143,31 @@ export function AnalyticsView() {
   } = bundle;
 
   const topCategory = topCategoryId ? catMap.get(topCategoryId) ?? null : null;
+
+  const lifeBalanceReport = useMemo(
+    () =>
+      computeLifeBalance({
+        categories,
+        tasks: scopedTasks,
+        habits,
+        logs,
+        todayISO,
+        lookbackDays: 14
+      }),
+    [categories, scopedTasks, habits, logs, todayISO]
+  );
+
+  const weeklyIntelligenceReport = useMemo(
+    () =>
+      generateWeeklyIntelligenceReport({
+        tasks: scopedTasks,
+        categories,
+        habits,
+        logs,
+        todayISO
+      }),
+    [scopedTasks, categories, habits, logs, todayISO]
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -479,6 +509,13 @@ export function AnalyticsView() {
             </div>
           </div>
         </section>
+
+        {/* Life Balance Radar + Time Machine */}
+        <LifeBalanceRadar report={lifeBalanceReport} />
+        <TimeMachinePanel habits={habits} />
+
+        {/* Automated Weekly Intelligence Report + Markdown Export */}
+        <WeeklyReportCard report={weeklyIntelligenceReport} />
       </div>
     </div>
   );

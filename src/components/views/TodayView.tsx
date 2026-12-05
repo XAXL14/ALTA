@@ -30,6 +30,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { hexToRgba } from '@/components/common/CategoryBadge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { VirtualList } from '@/components/common/VirtualList';
+import { AdaptivePlannerModal } from '@/components/intelligence/AdaptivePlannerModal';
+import { DeadlineRiskCard } from '@/components/intelligence/DeadlineRiskCard';
 import { CommandCenterBento } from '@/components/os/CommandCenterBento';
 import { TaskCard } from '@/components/task/TaskCard';
 import { Button, Input } from '@/components/ui/primitives';
@@ -37,6 +39,8 @@ import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
+import { generateAdaptivePlanProposal } from '@/engines/intelligence/adaptivePlanner';
+import { evaluateDeadlineRisks } from '@/engines/intelligence/deadlineEngine';
 import { getProjectedTasksForDate } from '@/engines/recurrenceEngine';
 import {
   HOUR_HEIGHT_PX,
@@ -263,9 +267,16 @@ export function TodayView() {
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [adaptiveOpen, setAdaptiveOpen] = useState(false);
 
+  const horizonEndISO = useMemo(() => addDaysISO(selectedDateISO, 7), [selectedDateISO]);
   const categories = useLiveQuery(() => categoryRepo.list(), [], []);
   const allTasks = useTasksForDateAndInbox(selectedDateISO);
+  const horizonTasks = useLiveQuery(
+    () => taskRepo.listForDateRange(selectedDateISO, horizonEndISO),
+    [selectedDateISO, horizonEndISO],
+    []
+  );
   const settings = useLiveQuery(() => settingsRepo.get(), []);
   const completedArchive =
     useLiveQuery(
@@ -326,6 +337,30 @@ export function TodayView() {
 
   // Daily Capacity Bar calculations
   const capacityMinutes = (settings?.dailyCapacityHours ?? 7) * 60;
+
+  const deadlineRisks = useMemo(
+    () =>
+      evaluateDeadlineRisks({
+        tasks: horizonTasks,
+        todayISO: selectedDateISO,
+        dailyCapacityHours: settings?.dailyCapacityHours ?? 7,
+        horizonDays: 7
+      }),
+    [horizonTasks, selectedDateISO, settings?.dailyCapacityHours]
+  );
+
+  const adaptiveProposal = useMemo(
+    () =>
+      adaptiveOpen
+        ? generateAdaptivePlanProposal({
+            dayTasks,
+            inboxTasks,
+            dateISO: selectedDateISO,
+            dailyCapacityHours: settings?.dailyCapacityHours ?? 7
+          })
+        : null,
+    [adaptiveOpen, dayTasks, inboxTasks, selectedDateISO, settings?.dailyCapacityHours]
+  );
   const scheduledMinutes = useMemo(
     () => dayTasks.filter((t) => !t.completed).reduce((sum, t) => sum + t.estimatedMinutes, 0),
     [dayTasks]
@@ -498,6 +533,14 @@ export function TodayView() {
           <div className="flex items-center gap-2 flex-wrap">
             <Button
               size="sm"
+              variant="primary"
+              onClick={() => setAdaptiveOpen(true)}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>برنامه‌ریز تطبیقی</span>
+            </Button>
+            <Button
+              size="sm"
               variant="secondary"
               onClick={() => setMorningPlanOpen(true)}
               className="text-amber-300 border-amber-500/20"
@@ -542,6 +585,12 @@ export function TodayView() {
 
         {/* ALTA Command Center Dynamic Bento Grid */}
         <CommandCenterBento dateISO={selectedDateISO} />
+
+        {/* Deadline Intelligence Strip */}
+        <DeadlineRiskCard
+          risks={deadlineRisks}
+          onOpenTask={(id) => openEditTaskInspector(id)}
+        />
 
         {/* Daily Capacity Bento Bar */}
         <section className="rounded-2xl bento-card p-4 flex flex-col gap-2">
@@ -930,6 +979,14 @@ export function TodayView() {
           </div>
         </div>
       </div>
+
+      {adaptiveProposal && (
+        <AdaptivePlannerModal
+          open={adaptiveOpen}
+          onOpenChange={setAdaptiveOpen}
+          proposal={adaptiveProposal}
+        />
+      )}
     </DndContext>
   );
 }

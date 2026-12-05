@@ -1,0 +1,70 @@
+import { AlertTriangle, ShieldCheck } from 'lucide-react';
+import type { DeadlineRiskItem } from '@/engines/intelligence/deadlineEngine';
+import { cn } from '@/utils/cn';
+import { formatJalaliShort } from '@/utils/jalaliDate';
+import { formatMinutesPersian, toPersianDigits } from '@/utils/persianDigits';
+
+export function DeadlineRiskCard({
+  risks,
+  onOpenTask
+}: {
+  risks: DeadlineRiskItem[];
+  onOpenTask: (taskId: string) => void;
+}) {
+  if (risks.length === 0) return null;
+
+  return (
+    <section className="rounded-2xl bento-card p-3.5 flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-bold">
+          <AlertTriangle className="w-4 h-4 text-amber-400" />
+          <span>هوشمندی سررسیدها (۷ روز آینده)</span>
+        </div>
+        <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+          {toPersianDigits(risks.length)} مورد نیازمند رصد
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        {risks.slice(0, 4).map((item) => (
+          <button
+            key={item.taskId}
+            type="button"
+            onClick={() => onOpenTask(item.taskId)}
+            className={cn(
+              'rounded-xl border p-2.5 text-start flex items-start justify-between gap-2 transition-colors cursor-pointer hover:bg-[var(--bg-hover)]',
+              item.risk === 'critical'
+                ? 'border-rose-500/35 bg-rose-500/8'
+                : item.risk === 'watch'
+                  ? 'border-amber-500/30 bg-amber-500/8'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-input)]'
+            )}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{item.title}</div>
+              <div className="text-[10px] text-[var(--text-muted)] mt-0.5 truncate">{item.reason}</div>
+            </div>
+            <div className="flex flex-col items-end gap-0.5 shrink-0 text-[10px] tabular-nums">
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 font-bold',
+                  item.risk === 'critical'
+                    ? 'text-[var(--status-danger)]'
+                    : item.risk === 'watch'
+                      ? 'text-[var(--status-warning)]'
+                      : 'text-[var(--status-success)]'
+                )}
+              >
+                {item.risk === 'healthy' ? <ShieldCheck className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+                {item.daysLeft === 0 ? 'امروز' : `${toPersianDigits(item.daysLeft)} روز مانده`}
+              </span>
+              <span className="text-[var(--text-subtle)]">
+                {formatJalaliShort(item.dateISO)} · {formatMinutesPersian(item.remainingMinutes)}
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
