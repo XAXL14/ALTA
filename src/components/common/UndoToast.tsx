@@ -26,6 +26,8 @@ export function UndoToast() {
 
   return (
     <div
+      dir="rtl"
+      lang="fa"
       role="region"
       aria-label="اعلان‌های سیستم"
       className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 end-4 z-50 flex flex-col gap-2 max-w-[min(380px,calc(100vw-2rem))]"

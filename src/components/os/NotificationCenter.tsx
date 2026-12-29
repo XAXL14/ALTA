@@ -49,7 +49,9 @@ export function NotificationCenter() {
         <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-1.5">
             <Bell className="w-4 h-4 text-[var(--accent-primary-ink)]" />
-            <span className="text-xs font-bold">مرکز اعلان‌های ALTA</span>
+            <span className="text-xs font-bold">
+              مرکز اعلان‌های <bdi dir="ltr">ALTA</bdi>
+            </span>
           </div>
           {items.length > 0 && (
             <div className="flex items-center gap-1">

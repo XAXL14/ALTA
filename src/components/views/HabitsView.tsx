@@ -68,9 +68,9 @@ export function HabitsView() {
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold">عادت‌ها و هیت‌مپ ۱۲ ماهه</h1>
+          <h1 className="text-xl sm:text-2xl font-extrabold">عادت‌ها و نقشهٔ فعالیت ۱۲ ماهه</h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            محاسبه پویا و لحظه‌ای استریک‌ها از روی تاریخ‌های میلادی ثبت‌شده
+            محاسبهٔ پویا و لحظه‌ای زنجیرهٔ پیوستگی از روی تاریخ‌های میلادی ثبت‌شده
           </p>
         </div>
         <span className="px-3 py-1 rounded-xl bento-card text-xs font-semibold tabular-nums">
@@ -91,7 +91,7 @@ export function HabitsView() {
           <Input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="نام عادت جدید (مثلاً: ۳۰ دقیقه مطالعه عمیق)..."
+            placeholder="نام عادت جدید (مثلاً: ۳۰ دقیقه مطالعهٔ عمیق)…"
             className="flex-1 min-w-[200px]"
             required
           />

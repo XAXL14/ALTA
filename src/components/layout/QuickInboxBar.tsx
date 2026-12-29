@@ -125,7 +125,7 @@ export function QuickInboxBar() {
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="ثبت هوشمند: «فردا ساعت ۱۸:۳۰ مرور شبکه‌ها تا ۲۰:۰۰ هر هفته #دانشگاهی !۱» (Alt+N)"
+          placeholder="ثبت سریع: «فردا ساعت ۱۸:۳۰ مرور شبکه‌ها تا ۲۰:۰۰ هر هفته #دانشگاهی !۱»"
           className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none"
         />
         {text.length > 0 && (

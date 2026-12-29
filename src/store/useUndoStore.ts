@@ -80,7 +80,7 @@ export const useUndoStore = create<UndoStoreState>((set, get) => ({
       redoStack: s.redoStack.slice(0, -1),
       undoStack: [...s.undoStack, entry]
     }));
-    get().pushToast(`اعمال مجدد: ${entry.label}`, 'info');
+    get().pushToast(`اعمال دوباره انجام شد: ${entry.label}`, 'info');
   }
 }));
 

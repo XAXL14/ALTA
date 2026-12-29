@@ -99,7 +99,7 @@ export function DiagnosticsPanel({
       const { seedStressDataset } = await import('@/dev/stressSeeder');
       const res = await seedStressDataset();
       pushToast(
-        `${toPersianDigits(res.tasksInserted)} کار + ${toPersianDigits(res.rulesInserted)} قانون تکرار در ${toPersianDigits(res.durationMs)}ms تولید شد.`,
+        `${toPersianDigits(res.tasksInserted)} کار و ${toPersianDigits(res.rulesInserted)} قانون تکرار در ${toPersianDigits(res.durationMs)} میلی‌ثانیه تولید شد.`,
         'success'
       );
       await refreshMetrics();
@@ -115,7 +115,7 @@ export function DiagnosticsPanel({
       const { clearStressDataset } = await import('@/dev/stressSeeder');
       const res = await clearStressDataset();
       pushToast(
-        `${toPersianDigits(res.removedCount)} رکورد تست فشار پاکسازی شد (${toPersianDigits(res.durationMs)}ms).`,
+        `${toPersianDigits(res.removedCount)} رکورد تست فشار در ${toPersianDigits(res.durationMs)} میلی‌ثانیه پاکسازی شد.`,
         'info'
       );
       await refreshMetrics();
@@ -126,6 +126,8 @@ export function DiagnosticsPanel({
 
   return (
     <div
+      dir="rtl"
+      lang="fa"
       className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
       onClick={onClose}
     >
@@ -138,16 +140,18 @@ export function DiagnosticsPanel({
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-[var(--accent-primary-ink)]" />
             <div>
-              <h2 className="text-base font-bold">پنل تشخیص عملکرد توسعه‌دهنده (Ctrl+Shift+D)</h2>
+              <h2 className="text-base font-bold">
+                پنل تشخیص عملکرد توسعه‌دهنده (<bdi dir="ltr">Ctrl+Shift+D</bdi>)
+              </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                پایش زنده FPS، React Profiler، کوئری‌های Dexie و حافظه IndexedDB
+                پایش زندهٔ <bdi dir="ltr">FPS</bdi>، <bdi dir="ltr">React Profiler</bdi>، پرس‌وجوهای <bdi dir="ltr">Dexie</bdi> و حافظهٔ <bdi dir="ltr">IndexedDB</bdi>
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="secondary" onClick={() => void refreshMetrics()}>
               <RefreshCw className="w-3.5 h-3.5" />
-              بروزرسانی
+              به‌روزرسانی
             </Button>
             <Button size="sm" variant="ghost" onClick={() => diagnostics.reset()}>
               پاک‌کردن لاگ
@@ -221,10 +225,10 @@ export function DiagnosticsPanel({
             <div>
               <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
                 <Zap className="w-4 h-4" />
-                ابزار تست فشار (فقط در حالت توسعه DEV)
+                ابزار تست فشار (فقط در حالت توسعه <bdi dir="ltr">DEV</bdi>)
               </div>
               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                درج دسته‌ای ۵٬۰۰۰ کار و ۲۰۰ قانون تکرار در IndexedDB برای بنچمارک 6x CPU Throttle
+                درج دسته‌ای ۵٬۰۰۰ کار و ۲۰۰ قانون تکرار در <bdi dir="ltr">IndexedDB</bdi> برای بنچمارک <bdi dir="ltr">6x CPU Throttle</bdi>
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -247,7 +251,7 @@ export function DiagnosticsPanel({
               <p className="text-xs text-[var(--text-subtle)]">هنوز رندری ثبت نشده است.</p>
             ) : (
               <div className="max-h-52 overflow-y-auto text-[11px] tabular-nums" dir="ltr">
-                <table className="w-full text-left">
+                <table className="w-full text-start">
                   <thead className="text-[var(--text-muted)] border-b border-[var(--border-hairline)]">
                     <tr>
                       <th className="py-1">ID</th>
@@ -274,9 +278,11 @@ export function DiagnosticsPanel({
           </div>
 
           <div className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-3">
-            <h3 className="text-xs font-bold mb-2">زمان اجرای کوئری‌های Dexie</h3>
+            <h3 className="text-xs font-bold mb-2">
+              زمان اجرای پرس‌وجوهای <bdi dir="ltr">Dexie</bdi>
+            </h3>
             {snap.queries.length === 0 ? (
-              <p className="text-xs text-[var(--text-subtle)]">کوئری‌ای ثبت نشده است.</p>
+              <p className="text-xs text-[var(--text-subtle)]">پرس‌وجویی ثبت نشده است.</p>
             ) : (
               <div className="max-h-52 overflow-y-auto flex flex-col gap-1 text-[11px] tabular-nums" dir="ltr">
                 {snap.queries.map((q) => (

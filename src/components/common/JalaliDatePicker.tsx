@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
+import { Button, Input, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
 import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { cn } from '@/utils/cn';
 import {
@@ -8,12 +8,14 @@ import {
   PERSIAN_WEEKDAYS_SAT_START,
   addDaysISO,
   formatJalaliFull,
+  formatJalaliShort,
   getJalaliMonthDaysCount,
   getJalaliParts,
   getNextSaturdayISO,
   getSatWeekIndex,
   getTodayISO,
-  jalaliPartsToISO
+  jalaliPartsToISO,
+  parseJalaliInputToISO
 } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
 
@@ -37,6 +39,8 @@ export function JalaliDatePicker({
   const [open, setOpen] = useState(false);
   const [viewJy, setViewJy] = useState(initialParts.jy);
   const [viewJm, setViewJm] = useState(initialParts.jm);
+  const [typedDraft, setTypedDraft] = useState(valueISO ? formatJalaliShort(valueISO) : '');
+  const [typedError, setTypedError] = useState<string | null>(null);
 
   const todayParts = getJalaliParts(todayISO);
   const monthDays = getJalaliMonthDaysCount(viewJy, viewJm);
@@ -53,8 +57,25 @@ export function JalaliDatePicker({
       const p = getJalaliParts(valueISO ?? todayISO);
       setViewJy(p.jy);
       setViewJm(p.jm);
+      setTypedDraft(valueISO ? formatJalaliShort(valueISO) : '');
+      setTypedError(null);
     }
     setOpen(nextOpen);
+  };
+
+  const handleApplyTyped = () => {
+    const trimmed = typedDraft.trim();
+    if (!trimmed && allowNull) {
+      selectDate(null);
+      return;
+    }
+    const iso = parseJalaliInputToISO(trimmed);
+    if (!iso) {
+      setTypedError('تاریخ واردشده معتبر نیست. نمونهٔ درست: ۱۴۰۵/۱۰/۰۹');
+      return;
+    }
+    setTypedError(null);
+    selectDate(iso);
   };
 
   const stepMonth = (delta: number) => {
@@ -168,6 +189,42 @@ export function JalaliDatePicker({
             <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => stepMonth(1)} aria-label="ماه بعد">
               <ChevronLeft className="w-4 h-4" />
             </Button>
+          </div>
+
+          {/* Typed Jalali Input (supports Persian/Latin digits with / or -) */}
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1.5">
+              <Input
+                dir="ltr"
+                value={typedDraft}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setTypedDraft(next);
+                  setTypedError(null);
+                  const previewIso = parseJalaliInputToISO(next);
+                  if (previewIso) {
+                    const p = getJalaliParts(previewIso);
+                    setViewJy(p.jy);
+                    setViewJm(p.jm);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleApplyTyped();
+                  }
+                }}
+                aria-label="ورود دستی تاریخ شمسی"
+                placeholder="۱۴۰۵/۱۰/۰۹ یا 1405-10-09"
+                className="h-7 flex-1 text-xs tabular-nums text-start px-2"
+              />
+              <Button size="sm" variant="secondary" className="h-7 px-2 text-[11px]" onClick={handleApplyTyped}>
+                اعمال
+              </Button>
+            </div>
+            {typedError && (
+              <span className="text-[10px] text-[var(--status-danger)]">{typedError}</span>
+            )}
           </div>
 
           {/* Weekday Headers (Saturday -> Friday) */}

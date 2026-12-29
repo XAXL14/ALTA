@@ -202,9 +202,9 @@ export function AppShell({
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Search className="w-3.5 h-3.5" />
-                  <span>جست‌وجو یا فرمان...</span>
+                  <span>جست‌وجو یا فرمان…</span>
                 </span>
-                <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-hairline)] tabular-nums">
+                <kbd dir="ltr" className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-hairline)] tabular-nums">
                   Ctrl+K
                 </kbd>
               </button>
@@ -240,8 +240,8 @@ export function AppShell({
                       size="icon"
                       variant="secondary"
                       onClick={onOpenShortcuts}
-                      title="میانبرهای کیبورد (?)"
-                      aria-label="راهنمای میانبرهای کیبورد"
+                      title="میان‌برهای صفحه‌کلید (؟)"
+                      aria-label="راهنمای میان‌برهای صفحه‌کلید"
                     >
                       <HelpCircle className="w-4 h-4" />
                     </Button>
@@ -261,8 +261,8 @@ export function AppShell({
                     variant="secondary"
                     disabled={redoStack.length === 0}
                     onClick={() => void redo()}
-                    title="اعمال مجدد (Ctrl+Shift+Z)"
-                    aria-label="اعمال مجدد"
+                    title="اعمال دوباره (Ctrl+Shift+Z)"
+                    aria-label="اعمال دوباره"
                   >
                     <Redo2 className="w-4 h-4" />
                   </Button>

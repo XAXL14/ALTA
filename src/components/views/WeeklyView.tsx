@@ -530,7 +530,7 @@ export function WeeklyView() {
       const msg =
         targetDateISO !== fromDateISO
           ? task.isRecurring
-            ? `نسخه این روز به ${getWeekdayFull(targetDateISO)} جابه‌جا شد`
+            ? `این نوبت به ${getWeekdayFull(targetDateISO)} جابه‌جا شد`
             : `کار به ${getWeekdayFull(targetDateISO)} منتقل شد`
           : 'ترتیب کارهای روز تغییر کرد';
       recordTaskMutation(msg, res);
@@ -683,7 +683,11 @@ export function WeeklyView() {
           createPortal(
             <DragOverlay dropAnimation={null}>
               {draggingTask && (
-                <div className="rounded-xl bento-elevated p-2.5 border-s-4 border-s-[var(--accent-primary)] w-56 shadow-2xl pointer-events-none">
+                <div
+                  dir="rtl"
+                  lang="fa"
+                  className="rounded-xl bento-elevated p-2.5 border-s-4 border-s-[var(--accent-primary)] w-56 shadow-2xl pointer-events-none"
+                >
                   <div className="text-xs font-bold text-[var(--text-primary)] truncate">
                     {draggingTask.title}
                   </div>

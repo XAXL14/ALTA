@@ -101,14 +101,14 @@ export const exportImportRepo = {
     const catMap = new Map(categories.map((c) => [c.id, c.name]));
 
     const lines: string[] = [
-      `# گزارش روزانه ALTA — ${formatJalaliFull(dateISO)}`,
+      `# گزارش روزانه ALTA (${formatJalaliFull(dateISO)})`,
       '',
       '## کارهای برنامه‌ریزی‌شده',
       ...activeDayTasks.map((t) => {
         const mark = t.completed ? 'x' : ' ';
         const cat = catMap.get(t.categoryId) ?? 'عمومی';
-        const time = t.startTime ? ` (${toPersianDigits(t.startTime)}–${toPersianDigits(t.endTime ?? '')})` : '';
-        return `- [${mark}] **${t.title}** — \`${cat}\`${time}`;
+        const time = t.startTime ? ` (${toPersianDigits(t.startTime)} تا ${toPersianDigits(t.endTime ?? '')})` : '';
+        return `- [${mark}] **${t.title}** · \`${cat}\`${time}`;
       }),
       '',
       '## یادداشت روزانه',

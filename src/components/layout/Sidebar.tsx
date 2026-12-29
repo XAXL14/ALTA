@@ -219,7 +219,7 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
               </svg>
             </div>
             <div className="min-w-0 leading-tight">
-              <div className="text-xs font-extrabold tracking-[0.16em] text-[var(--text-primary)] truncate">
+              <div dir="ltr" className="text-xs font-extrabold tracking-[0.16em] text-[var(--text-primary)] truncate text-start">
                 ALTA
               </div>
               <div className="text-[10px] text-[var(--text-subtle)] truncate tabular-nums">
@@ -262,7 +262,7 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
               <Command className="w-3 h-3" />
               <span>فرمان / جست‌وجو</span>
             </span>
-            <kbd className="text-[10px] px-1 py-0.2 rounded bg-[var(--bg-card)] border border-[var(--border-hairline)] tabular-nums">
+            <kbd dir="ltr" className="text-[10px] px-1 py-0.2 rounded bg-[var(--bg-card)] border border-[var(--border-hairline)] tabular-nums">
               Ctrl+K
             </kbd>
           </button>
@@ -275,7 +275,7 @@ export function Sidebar({ onNavigateMobile }: { onNavigateMobile?: () => void })
           {NAV_GROUPS.map((group) => (
             <div key={group.title} className="flex flex-col gap-0.5">
               {!collapsed && (
-                <span className="px-2 pb-0.5 text-[10px] font-semibold text-[var(--text-subtle)] tracking-wide">
+                <span className="px-2 pb-0.5 text-[10px] font-semibold text-[var(--text-subtle)]">
                   {group.title}
                 </span>
               )}

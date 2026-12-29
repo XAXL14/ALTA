@@ -387,7 +387,7 @@ export const taskRepo = {
       return { task, before: null };
     } catch (err) {
       opt.rollbackOptimistic(rollback);
-      notifyDbError('خطا در ذخیره کار جدید.');
+      notifyDbError('ذخیرهٔ کار جدید انجام نشد. دوباره تلاش کنید.');
       throw err;
     }
   },
@@ -411,7 +411,7 @@ export const taskRepo = {
       return { task: updated, before };
     } catch (err) {
       opt.rollbackOptimistic(rollback);
-      notifyDbError('خطا در بروزرسانی کار؛ تغییرات بازگردانی شد.');
+      notifyDbError('به‌روزرسانی کار انجام نشد؛ تغییرات به حالت قبلی برگشت.');
       throw err;
     }
   },
@@ -436,7 +436,7 @@ export const taskRepo = {
       return { task: updated, before };
     } catch (err) {
       opt.rollbackOptimistic(rollback);
-      notifyDbError('خطا در حذف کار؛ مورد بازگردانی شد.');
+      notifyDbError('حذف کار انجام نشد؛ مورد به جای قبلی برگشت.');
       throw err;
     }
   },
@@ -452,7 +452,7 @@ export const taskRepo = {
         scheduleOptimisticCleanup([normalized.id]);
       } catch (err) {
         opt.rollbackOptimistic(rollback);
-        notifyDbError('بازگردانی وضعیت با خطا مواجه شد.');
+        notifyDbError('بازگردانی وضعیت انجام نشد. دوباره تلاش کنید.');
         throw err;
       }
     } else if (deleteTargetId) {
@@ -502,7 +502,7 @@ export const taskRepo = {
       return { task: updated, before };
     } catch (err) {
       opt.rollbackOptimistic(rollback);
-      notifyDbError('ثبت وضعیت انجام کار ناموفق بود و بازگردانی شد.');
+      notifyDbError('ثبت وضعیت انجام کار ناموفق بود و به حالت قبلی برگشت.');
       throw err;
     }
   },
@@ -548,7 +548,7 @@ export const taskRepo = {
       return { ok: true, result: { task: updated, before } };
     } catch (err) {
       opt.rollbackOptimistic(rollback);
-      notifyDbError('خطا در تغییر وضعیت سه هدف برتر.');
+      notifyDbError('تغییر وضعیت کار حیاتی انجام نشد.');
       throw err;
     }
   },
@@ -597,7 +597,7 @@ export const taskRepo = {
       return { task: updated, before };
     } catch (err) {
       opt.rollbackOptimistic(rollback);
-      notifyDbError('خطا در زمان‌بندی کار؛ تغییرات برگردانده شد.');
+      notifyDbError('زمان‌بندی کار ثبت نشد؛ تغییرات به حالت قبلی برگشت.');
       throw err;
     }
   },
@@ -702,7 +702,7 @@ export const taskRepo = {
       return { task: updated, before };
     } catch (err) {
       opt.rollbackOptimistic(rollback);
-      notifyDbError('خطا در جابجایی کار؛ موقعیت قبلی بازگردانی شد.');
+      notifyDbError('جابه‌جایی کار انجام نشد؛ موقعیت قبلی برگشت.');
       throw err;
     }
   }

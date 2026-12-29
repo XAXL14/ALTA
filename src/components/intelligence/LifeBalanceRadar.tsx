@@ -50,7 +50,7 @@ export function LifeBalanceRadar({ report }: { report: LifeBalanceReport }) {
 
       {report.pillars.length < 3 ? (
         <div className="h-[240px] flex items-center justify-center text-xs text-[var(--text-muted)]">
-          حداقل ۳ دسته برای ترسیم نمودار رادار مورد نیاز است.
+          حداقل ۳ دسته برای ترسیم نمودار رادار لازم است.
         </div>
       ) : (
         <div dir="ltr" className="w-full h-[270px]">
@@ -86,7 +86,7 @@ export function LifeBalanceRadar({ report }: { report: LifeBalanceReport }) {
           <TrendingUp className="w-4 h-4 text-[var(--status-warning)] shrink-0" />
           <span className="text-[var(--text-secondary)]">
             ضعیف‌ترین ستون فعلی: <strong className="text-[var(--text-primary)]">{report.weakestPillar.subject}</strong>{' '}
-            ({toPersianDigits(report.weakestPillar.score)}٪) — اختصاص یک کار کوچک در این بخش تعادل هفته را بهبود می‌دهد.
+            ({toPersianDigits(report.weakestPillar.score)}٪)؛ اختصاص یک کار کوچک در این بخش، تعادل هفته را بهبود می‌دهد.
           </span>
         </div>
       )}

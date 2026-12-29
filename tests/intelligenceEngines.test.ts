@@ -140,6 +140,6 @@ describe('Phase 4 Intelligence Engines', () => {
       todayISO: '2026-12-05'
     });
     expect(rep.completedCount).toBe(1);
-    expect(rep.markdown).toContain('# گزارش هوشمند هفتگی ALTA');
+    expect(rep.markdown).toContain('# گزارش هفتگی ALTA');
   });
 });

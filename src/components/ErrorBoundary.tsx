@@ -87,6 +87,7 @@ export class AppErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundar
     return (
       <div
         dir="rtl"
+        lang="fa"
         role="alert"
         className={
           isRoot
@@ -101,15 +102,15 @@ export class AppErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundar
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-base font-bold text-[#F5F7FA]">
-                {isRoot ? 'بازیابی امن ALTA از خطای غیرمنتظره' : 'خطا در نمایش این بخش'}
+                {isRoot ? 'بازیابی امن ALTA پس از خطای غیرمنتظره' : 'نمایش این بخش انجام نشد.'}
               </h2>
               <p className="text-xs text-[#9AA3B2] mt-1 leading-relaxed">
-                داده‌های شما در حافظه محلی امن است. می‌توانید بدون از دست دادن اطلاعات، نمای فعلی را بازیابی یا نسخه پشتیبان خام دریافت کنید.
+                داده‌های شما در حافظهٔ محلی محفوظ است. می‌توانید بدون از دست رفتن اطلاعات، نمای فعلی را دوباره بارگذاری یا نسخهٔ پشتیبان خام دریافت کنید.
               </p>
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#0B0C10] border border-white/8 px-3 py-2.5 text-xs text-rose-300 font-mono break-words flex items-start gap-2">
+          <div dir="ltr" className="rounded-xl bg-[#0B0C10] border border-white/8 px-3 py-2.5 text-xs text-rose-300 font-mono break-words flex items-start gap-2 text-start">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
             <span>{this.state.errorMessage}</span>
           </div>
@@ -122,7 +123,7 @@ export class AppErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundar
               className="h-9 px-3.5 rounded-lg bg-[#3B82F6] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 cursor-pointer disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>تلاش مجدد</span>
+              <span>تلاش دوباره</span>
             </button>
 
             <button
@@ -132,7 +133,7 @@ export class AppErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundar
               className="h-9 px-3.5 rounded-lg bg-[#1A1D26] border border-white/10 text-[#F5F7FA] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#222632] cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>دانلود نسخه پشتیبان خام دیتابیس</span>
+              <span>دریافت پشتیبان خام</span>
             </button>
 
             <button
@@ -142,14 +143,14 @@ export class AppErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundar
               className="h-9 px-3.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-rose-500/25 cursor-pointer disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>پاکسازی امن کش و بازنشانی دیتابیس</span>
+              <span>بازنشانی پایگاه‌داده</span>
             </button>
           </div>
 
           {this.state.confirmReset && (
             <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-rose-200">
-                آیا مطمئن هستید؟ ابتدا بکاپ خام را دانلود کنید؛ جداول دیتابیس بازنشانی خواهند شد.
+              <span className="text-xs text-rose-200 leading-relaxed">
+                همهٔ جدول‌های پایگاه‌داده بازنشانی می‌شوند و این کار برگشت‌پذیر نیست. پیش از ادامه نسخهٔ پشتیبان خام را دریافت کنید. بازنشانی انجام شود؟
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -158,7 +159,7 @@ export class AppErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundar
                   onClick={() => void this.handleSafeReset()}
                   className="h-8 px-3 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer hover:bg-rose-500"
                 >
-                  تایید و بازنشانی
+                  بازنشانی داده‌ها
                 </button>
                 <button
                   type="button"

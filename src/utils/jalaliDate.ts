@@ -11,7 +11,7 @@ import {
   startOfWeek
 } from 'date-fns-jalali';
 import { faIR } from 'date-fns-jalali/locale/fa-IR';
-import { toPersianDigits } from './persianDigits';
+import { toEnglishDigits, toPersianDigits } from './persianDigits';
 
 export const PERSIAN_MONTH_NAMES = [
   'فروردین',
@@ -46,7 +46,38 @@ export function formatLocalDateToISO(date: Date): string {
 }
 
 export function getTodayISO(): string {
+  try {
+    const formatted = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tehran',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+    if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) {
+      return formatted;
+    }
+  } catch {
+    // Fallback to local clock when Intl timeZone is unavailable
+  }
   return formatLocalDateToISO(new Date());
+}
+
+export function parseJalaliInputToISO(raw: string): string | null {
+  const normalized = toEnglishDigits(raw).trim();
+  const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(normalized);
+  if (!match) return null;
+  const jy = Number(match[1]);
+  const jm = Number(match[2]);
+  const jd = Number(match[3]);
+  if (jy < 1300 || jy > 1550 || jm < 1 || jm > 12 || jd < 1 || jd > 31) {
+    return null;
+  }
+  const iso = jalaliPartsToISO(jy, jm, jd);
+  const roundTrip = getJalaliParts(iso);
+  if (roundTrip.jy !== jy || roundTrip.jm !== jm || roundTrip.jd !== jd) {
+    return null;
+  }
+  return iso;
 }
 
 export function parseISODate(iso: string): Date {

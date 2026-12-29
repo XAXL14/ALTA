@@ -248,7 +248,7 @@ export function AnalyticsView() {
 
         <article className="rounded-2xl bento-card p-4 flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>استریک عادت‌ها</span>
+            <span>پیوستگی عادت‌ها</span>
             <Flame className="w-3.5 h-3.5 text-[var(--status-warning)]" />
           </div>
           <div className="flex items-center justify-between gap-2">

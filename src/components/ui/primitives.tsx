@@ -162,6 +162,8 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/65 animate-in" />
       <DialogPrimitive.Content
+        dir="rtl"
+        lang="fa"
         className={cn(
           'fixed z-50 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2 w-[calc(100vw-2rem)] max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bento-elevated p-5 md:p-6 text-[var(--text-primary)] focus:outline-none alta-modal-pop',
           className
@@ -208,6 +210,8 @@ export function PopoverContent({
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        dir="rtl"
+        lang="fa"
         align={align}
         sideOffset={6}
         className={cn(
@@ -229,6 +233,8 @@ export function TooltipContent({ children }: { children: React.ReactNode }) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
+        dir="rtl"
+        lang="fa"
         sideOffset={6}
         className="z-50 rounded-lg bento-elevated px-2.5 py-1.5 text-xs text-[var(--text-primary)] max-w-xs"
       >

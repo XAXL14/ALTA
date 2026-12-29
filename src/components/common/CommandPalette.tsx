@@ -100,6 +100,8 @@ export function CommandPalette() {
 
   return (
     <div
+      dir="rtl"
+      lang="fa"
       className="fixed inset-0 z-50 bg-black/65 flex items-start justify-center pt-[14vh] px-4"
       onClick={() => setOpen(false)}
     >
@@ -107,17 +109,20 @@ export function CommandPalette() {
         className="w-full max-w-xl rounded-2xl bento-elevated overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <Command label="دستور سریع ALTA" className="flex flex-col">
+        <Command label="فرمان سریع ALTA" className="flex flex-col">
           <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border-hairline)]">
             <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
             <Command.Input
               autoFocus
               value={query}
               onValueChange={setQuery}
-              placeholder="جستجوی کار، تغییر نما یا اجرای دستور (Ctrl+K)..."
+              placeholder="جست‌وجوی کار، تغییر نما یا اجرای دستور…"
               className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none"
             />
-            <kbd className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-input)] border border-[var(--border-hairline)] text-[var(--text-muted)]">
+            <kbd
+              dir="ltr"
+              className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-input)] border border-[var(--border-hairline)] text-[var(--text-muted)]"
+            >
               ESC
             </kbd>
           </div>
@@ -175,7 +180,9 @@ export function CommandPalette() {
                 className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
               >
                 <Settings className="w-4 h-4 text-[var(--text-muted)]" />
-                <span>تنظیمات و پشتیبان‌گیری JSON</span>
+                <span>
+                  تنظیمات و پشتیبان‌گیری <bdi dir="ltr">JSON</bdi>
+                </span>
               </Command.Item>
             </Command.Group>
 

@@ -578,7 +578,7 @@ export function TodayView() {
 
               {top3Tasks.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[var(--border-hairline)] py-5 text-center text-xs text-[var(--text-muted)]">
-                  با کلیک روی ستاره ☆ کنار هر کار، مهم‌ترین اولویت‌های امروز را اینجا سنجاق کنید.
+                  با انتخاب ستارهٔ کنار هر کار، مهم‌ترین اولویت‌های امروز را اینجا سنجاق کنید.
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
@@ -607,7 +607,7 @@ export function TodayView() {
                     <Input
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="جستجو در کارهای امروز..."
+                      placeholder="جست‌وجو در کارهای امروز…"
                       className="ps-8 h-8 text-xs"
                     />
                   </div>

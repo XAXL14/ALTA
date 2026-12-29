@@ -62,10 +62,10 @@ export class DeterministicPersianBreakdownProvider implements TaskBreakdownProvi
       }
     }
 
-    const shortTitle = title.trim().slice(0, 36) || 'کار';
+    const cleanTitle = title.trim() || 'کار';
     return [
-      `شفاف‌سازی هدف و پیش‌نیازهای «${shortTitle}»`,
-      'تخصیص یک بازه ۲۵ دقیقه‌ای تمرکز عمیق برای شروع',
+      `شفاف‌سازی هدف و پیش‌نیازهای «${cleanTitle}»`,
+      'تخصیص یک بازهٔ ۲۵ دقیقه‌ای تمرکز عمیق برای شروع',
       'تکمیل بخش اصلی و بررسی کیفیت نتیجه',
       'جمع‌بندی نهایی و بستن کار'
     ];

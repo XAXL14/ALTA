@@ -31,56 +31,115 @@ function renderSafeMarkdownNodes(
   }
 
   const lines = content.split('\n');
-  return lines.map((line, idx) => {
+  const blocks: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
     const trimmed = line.trim();
+
     if (trimmed.startsWith('### ')) {
-      return (
-        <h3 key={idx} className="text-sm font-bold text-[var(--text-primary)] mt-3 mb-1">
+      blocks.push(
+        <h3 key={i} className="text-sm font-bold text-[var(--text-primary)] mt-3 mb-1">
           {renderInlineTokens(trimmed.slice(4), taskMap, onOpenTask)}
         </h3>
       );
+      i += 1;
+      continue;
     }
     if (trimmed.startsWith('## ')) {
-      return (
-        <h2 key={idx} className="text-base font-extrabold text-[var(--text-primary)] mt-3 mb-1">
+      blocks.push(
+        <h2 key={i} className="text-base font-extrabold text-[var(--text-primary)] mt-3 mb-1">
           {renderInlineTokens(trimmed.slice(3), taskMap, onOpenTask)}
         </h2>
       );
+      i += 1;
+      continue;
     }
     if (trimmed.startsWith('# ')) {
-      return (
-        <h1 key={idx} className="text-lg font-extrabold text-[var(--text-primary)] mt-3 mb-1">
+      blocks.push(
+        <h1 key={i} className="text-lg font-extrabold text-[var(--text-primary)] mt-3 mb-1">
           {renderInlineTokens(trimmed.slice(2), taskMap, onOpenTask)}
         </h1>
       );
+      i += 1;
+      continue;
     }
     if (trimmed.startsWith('> ')) {
-      return (
+      blocks.push(
         <blockquote
-          key={idx}
+          key={i}
           className="my-2 ps-3 border-s-2 border-[var(--accent-primary-ink)] text-xs text-[var(--text-muted)] italic"
         >
           {renderInlineTokens(trimmed.slice(2), taskMap, onOpenTask)}
         </blockquote>
       );
+      i += 1;
+      continue;
     }
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      return (
-        <div key={idx} className="flex items-start gap-2 text-sm text-[var(--text-secondary)] ps-2 my-0.5">
-          <span className="text-[var(--accent-primary-ink)] mt-1">•</span>
-          <span>{renderInlineTokens(trimmed.slice(2), taskMap, onOpenTask)}</span>
-        </div>
+      const items: React.ReactNode[] = [];
+      const startIdx = i;
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        if (!(cur.startsWith('- ') || cur.startsWith('* '))) break;
+        items.push(
+          <li key={i} className="text-sm text-[var(--text-secondary)]">
+            {renderInlineTokens(cur.slice(2), taskMap, onOpenTask)}
+          </li>
+        );
+        i += 1;
+      }
+      blocks.push(
+        <ul key={`ul-${startIdx}`} className="list-disc ps-6 my-1 flex flex-col gap-1">
+          {items}
+        </ul>
       );
+      continue;
     }
+
+    const olMatch = /^(?:[0-9\u06F0-\u06F9]+)[.)]\s+(.*)$/.exec(trimmed);
+    if (olMatch) {
+      const items: React.ReactNode[] = [];
+      const startIdx = i;
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        const m = /^(?:[0-9\u06F0-\u06F9]+)[.)]\s+(.*)$/.exec(cur);
+        if (!m) break;
+        items.push(
+          <li key={i} className="text-sm text-[var(--text-secondary)]">
+            {renderInlineTokens(m[1], taskMap, onOpenTask)}
+          </li>
+        );
+        i += 1;
+      }
+      blocks.push(
+        <ol
+          key={`ol-${startIdx}`}
+          style={{ listStyleType: 'persian' }}
+          className="ps-6 my-1 flex flex-col gap-1"
+        >
+          {items}
+        </ol>
+      );
+      continue;
+    }
+
     if (!trimmed) {
-      return <div key={idx} className="h-2" />;
+      blocks.push(<div key={i} className="h-2" />);
+      i += 1;
+      continue;
     }
-    return (
-      <p key={idx} className="text-sm text-[var(--text-secondary)] leading-relaxed my-1">
+
+    blocks.push(
+      <p key={i} className="text-sm text-[var(--text-secondary)] leading-relaxed my-1">
         {renderInlineTokens(line, taskMap, onOpenTask)}
       </p>
     );
-  });
+    i += 1;
+  }
+
+  return blocks;
 }
 
 function renderInlineTokens(
@@ -249,7 +308,7 @@ export function DailyNotesView() {
             <Input
               value={archiveSearch}
               onChange={(e) => setArchiveSearch(e.target.value)}
-              placeholder="جستجو در آرشیو یادداشت‌ها..."
+              placeholder="جست‌وجو در آرشیو یادداشت‌ها…"
               className="ps-8 h-8 text-xs"
             />
           </div>
@@ -359,7 +418,7 @@ export function DailyNotesView() {
         </div>
 
         {previewMode ? (
-          <div className="min-h-[280px] rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-4">
+          <div className="prose-fa min-h-[280px] rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-4">
             {renderSafeMarkdownNodes(content, taskMap, openEditTaskInspector)}
           </div>
         ) : (
@@ -367,14 +426,18 @@ export function DailyNotesView() {
             rows={12}
             value={content}
             onChange={(e) => handleContentChange(e.target.value)}
-            placeholder="یادداشت‌ها، تاملات، ایده‌ها یا ارجاع به کارها با مارک‌داون..."
+            placeholder="یادداشت‌ها، تأملات، ایده‌ها یا ارجاع به کارها با مارک‌داون…"
             className="min-h-[280px] leading-relaxed"
           />
         )}
 
-        <div className="text-[11px] text-[var(--text-subtle)] flex items-center justify-between">
-          <span>پشتیبانی از # تیتر، **پررنگ**، - لیست، &gt; نقل‌قول و ارجاع @کار</span>
-          <span className="tabular-nums">کلید ذخیره‌سازی میلادی: {selectedDateISO}</span>
+        <div className="text-[11px] text-[var(--text-subtle)] flex items-center justify-between flex-wrap gap-2">
+          <span>
+            پشتیبانی از # تیتر، **پررنگ**، - فهرست، ۱. شماره‌گذاری، &gt; نقل‌قول و ارجاع <bdi dir="ltr">@کار</bdi>
+          </span>
+          <span className="tabular-nums">
+            کلید ذخیره‌سازی میلادی: <bdi dir="ltr">{selectedDateISO}</bdi>
+          </span>
         </div>
         </section>
       </div>

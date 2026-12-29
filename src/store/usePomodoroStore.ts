@@ -171,11 +171,11 @@ export const usePomodoroStore = create<PomodoroStoreState>((set, get) => ({
         body: doneMsg,
         kind: 'success'
       });
-      void sendNativeNotification('ALTA — پایان جلسه تمرکز', doneMsg);
+      void sendNativeNotification('پایان جلسهٔ تمرکز در ALTA', doneMsg);
     } else {
-      const breakMsg = 'زمان استراحت به پایان رسید. آماده تمرکز مجدد!';
+      const breakMsg = 'زمان استراحت به پایان رسید. می‌توانید جلسهٔ تازهٔ تمرکز را آغاز کنید.';
       pushToast(breakMsg, 'info');
-      void sendNativeNotification('ALTA — پایان استراحت', breakMsg);
+      void sendNativeNotification('پایان استراحت در ALTA', breakMsg);
     }
 
     set({

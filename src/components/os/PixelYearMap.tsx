@@ -150,8 +150,8 @@ export function PixelYearMap() {
             }}
             title={
               mode === 'activity'
-                ? `${formatJalaliShort(day.iso)} — فعالیت: ${toPersianDigits(day.score)} (کلیک برای یادداشت روزانه)`
-                : `${formatJalaliShort(day.iso)} — رضایت: ${day.mood ? `${toPersianDigits(day.mood)}/۵` : 'ثبت نشده'} (کلیک برای یادداشت)`
+                ? `${formatJalaliShort(day.iso)} · فعالیت: ${toPersianDigits(day.score)} (انتخاب برای یادداشت روزانه)`
+                : `${formatJalaliShort(day.iso)} · رضایت: ${day.mood ? `${toPersianDigits(day.mood)} از ۵` : 'ثبت نشده'} (انتخاب برای یادداشت)`
             }
             aria-label={`یادداشت روز ${formatJalaliShort(day.iso)}`}
             className={cn(
@@ -165,7 +165,7 @@ export function PixelYearMap() {
       </div>
 
       <div className="flex items-center justify-between text-[10px] text-[var(--text-subtle)]">
-        <span>کلیک روی هر پیکسل ← یادداشت همان روز</span>
+        <span>هر پیکسل را برای نمایش یادداشت همان روز انتخاب کنید</span>
         <div className="flex items-center gap-1">
           <span>کم</span>
           <span className="w-2 h-2 rounded-[2px] bg-[var(--bg-input)] border border-[var(--border-hairline)]" />

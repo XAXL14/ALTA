@@ -194,11 +194,11 @@ export function ZenFocusView() {
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-              <span className="text-5xl font-extrabold tabular-nums tracking-tight">
+              <span className="text-5xl font-extrabold tabular-nums">
                 {formatClockTimer(pomoRemainingMs)}
               </span>
               <span className="text-xs text-[var(--text-muted)]">
-                {pomoStatus === 'running' ? 'در حال تمرکز...' : pomoStatus === 'paused' ? 'متوقف شده' : 'آماده شروع'}
+                {pomoStatus === 'running' ? 'در حال تمرکز…' : pomoStatus === 'paused' ? 'متوقف شده' : 'آمادهٔ شروع'}
               </span>
             </div>
           </div>

@@ -67,26 +67,26 @@ export function generateWeeklyIntelligenceReport(params: {
   ];
 
   if (weakestPillarName) {
-    highlights.push(`دسته نیازمند توجه بیشتر در توازن زندگی: «${weakestPillarName}»`);
+    highlights.push(`دستهٔ نیازمند توجه بیشتر در توازن زندگی: «${weakestPillarName}»`);
   }
   if (rolloverTotal > 0) {
-    highlights.push(`مجموع بدهی تعویق کارها (Rollover): ${toPersianDigits(rolloverTotal)} بار`);
+    highlights.push(`مجموع انتقال کارهای معوقه: ${toPersianDigits(rolloverTotal)} بار`);
   }
 
   const markdown = [
-    `# گزارش هوشمند هفتگی ALTA`,
-    `> بازه زمانی: ${formatJalaliMonthDay(startISO)} تا ${formatJalaliMonthDay(endISO)}`,
+    `# گزارش هفتگی ALTA`,
+    `> بازهٔ زمانی: ${formatJalaliMonthDay(startISO)} تا ${formatJalaliMonthDay(endISO)}`,
     '',
     '## شاخص‌های کلیدی عملکرد',
-    `- نرخ تکمیل: **${toPersianDigits(completionRatePct)}٪** (${toPersianDigits(completedCount)}/${toPersianDigits(plannedCount)})`,
+    `- نرخ تکمیل: **${toPersianDigits(completionRatePct)}٪** (${toPersianDigits(completedCount)} از ${toPersianDigits(plannedCount)} کار)`,
     `- زمان تمرکز عمیق: **${formatMinutesPersian(focusMinutes)}**`,
     `- شاخص توازن زندگی: **${toPersianDigits(balance.balanceIndex)}٪**`,
-    `- بدهی تعویق: **${toPersianDigits(rolloverTotal)} بار**`,
+    `- انتقال کارهای معوقه: **${toPersianDigits(rolloverTotal)} بار**`,
     '',
     '## نکات و پیشنهادهای تحلیلی',
     ...highlights.map((h) => `- ${h}`),
     '',
-    '## وضعیت ستون‌های زندگی (۱۴ روزه / هفتگی)',
+    '## وضعیت ستون‌های زندگی (۱۴ روزه و هفتگی)',
     ...balance.pillars.map(
       (p) => `- **${p.subject}**: امتیاز ${toPersianDigits(p.score)}٪ (${toPersianDigits(p.completedTasks)} کار، ${formatMinutesPersian(p.focusMinutes)} تمرکز)`
     )

@@ -1,9 +1,10 @@
-import { getJalaliParts, isFridayISO } from '@/utils/jalaliDate';
+import { getJalaliParts, isFridayISO, parseISODate } from '@/utils/jalaliDate';
 
 export interface IranianCalendarEvent {
   title: string;
   isOfficialHoliday: boolean;
   kind: 'solar' | 'lunar' | 'cultural';
+  isApproximate?: boolean;
 }
 
 export interface IranianDayInfo {
@@ -56,7 +57,7 @@ const LUNAR_HOLIDAYS_ISO: Record<string, string> = {
   '2025-11-24': 'شهادت حضرت فاطمه زهرا (س)',
   '2026-01-02': 'ولادت امام علی (ع) و روز پدر',
   '2026-01-16': 'مبعث پیامبر اکرم (ص)',
-  '2026-02-03': 'نیمه شعبان — ولادت حضرت مهدی (عج)',
+  '2026-02-03': 'نیمه شعبان، ولادت حضرت مهدی (عج)',
   '2026-03-10': 'شهادت حضرت علی (ع)',
   '2026-03-20': 'عید سعید فطر',
 
@@ -75,7 +76,7 @@ const LUNAR_HOLIDAYS_ISO: Record<string, string> = {
   '2026-11-13': 'شهادت حضرت فاطمه زهرا (س)',
   '2026-12-22': 'ولادت امام علی (ع) و روز پدر',
   '2027-01-05': 'مبعث پیامبر اکرم (ص)',
-  '2027-01-23': 'نیمه شعبان — ولادت حضرت مهدی (عج)',
+  '2027-01-23': 'نیمه شعبان، ولادت حضرت مهدی (عج)',
   '2027-02-28': 'شهادت حضرت علی (ع)',
   '2027-03-09': 'عید سعید فطر',
   '2027-03-10': 'تعطیل عید سعید فطر',
@@ -94,7 +95,7 @@ const LUNAR_HOLIDAYS_ISO: Record<string, string> = {
   '2027-11-02': 'شهادت حضرت فاطمه زهرا (س)',
   '2027-12-11': 'ولادت امام علی (ع) و روز پدر',
   '2027-12-25': 'مبعث پیامبر اکرم (ص)',
-  '2028-01-12': 'نیمه شعبان — ولادت حضرت مهدی (عج)',
+  '2028-01-12': 'نیمه شعبان، ولادت حضرت مهدی (عج)',
   '2028-02-17': 'شهادت حضرت علی (ع)',
   '2028-02-26': 'عید سعید فطر',
   '2028-02-27': 'تعطیل عید سعید فطر',
@@ -113,12 +114,59 @@ const LUNAR_HOLIDAYS_ISO: Record<string, string> = {
   '2028-10-21': 'شهادت حضرت فاطمه زهرا (س)',
   '2028-11-30': 'ولادت امام علی (ع) و روز پدر',
   '2028-12-14': 'مبعث پیامبر اکرم (ص)',
-  '2028-12-31': 'نیمه شعبان — ولادت حضرت مهدی (عج)',
+  '2028-12-31': 'نیمه شعبان، ولادت حضرت مهدی (عج)',
   '2029-02-05': 'شهادت حضرت علی (ع)',
   '2029-02-14': 'عید سعید فطر',
   '2029-02-15': 'تعطیل عید سعید فطر',
   '2029-03-10': 'شهادت امام جعفر صادق (ع)'
 };
+
+const MAPPED_LUNAR_START_ISO = '2025-03-21';
+const MAPPED_LUNAR_END_ISO = '2029-03-20';
+
+const ALGORITHMIC_LUNAR_OCCASIONS: Record<string, string> = {
+  '1-9': 'تاسوعای حسینی',
+  '1-10': 'عاشورای حسینی',
+  '2-20': 'اربعین حسینی',
+  '2-28': 'رحلت پیامبر اکرم (ص) و شهادت امام حسن (ع)',
+  '2-30': 'شهادت امام رضا (ع)',
+  '3-8': 'شهادت امام حسن عسکری (ع)',
+  '3-17': 'ولادت پیامبر اکرم (ص) و امام جعفر صادق (ع)',
+  '6-3': 'شهادت حضرت فاطمه زهرا (س)',
+  '7-13': 'ولادت امام علی (ع) و روز پدر',
+  '7-27': 'مبعث پیامبر اکرم (ص)',
+  '8-15': 'نیمه شعبان، ولادت حضرت مهدی (عج)',
+  '9-21': 'شهادت حضرت علی (ع)',
+  '10-1': 'عید سعید فطر',
+  '10-2': 'تعطیل عید سعید فطر',
+  '10-25': 'شهادت امام جعفر صادق (ع)',
+  '12-10': 'عید سعید قربان',
+  '12-18': 'عید سعید غدیر خم'
+};
+
+let hijriFormatter: Intl.DateTimeFormat | null = null;
+function getApproximateLunarTitle(dateISO: string): string | null {
+  if (dateISO >= MAPPED_LUNAR_START_ISO && dateISO <= MAPPED_LUNAR_END_ISO) {
+    return null;
+  }
+  try {
+    if (!hijriFormatter) {
+      hijriFormatter = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+        timeZone: 'Asia/Tehran',
+        month: 'numeric',
+        day: 'numeric'
+      });
+    }
+    const parts = hijriFormatter.formatToParts(parseISODate(dateISO));
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (!m || !d) return null;
+    const base = ALGORITHMIC_LUNAR_OCCASIONS[`${Number(m)}-${Number(d)}`];
+    return base ? `${base} (تقریبی)` : null;
+  } catch {
+    return null;
+  }
+}
 
 const dayInfoCache = new Map<string, IranianDayInfo>();
 
@@ -137,8 +185,19 @@ export function getIranianCalendarDayInfo(dateISO: string): IranianDayInfo {
     events.push({
       title: LUNAR_HOLIDAYS_ISO[dateISO],
       isOfficialHoliday: true,
-      kind: 'lunar'
+      kind: 'lunar',
+      isApproximate: false
     });
+  } else {
+    const approxTitle = getApproximateLunarTitle(dateISO);
+    if (approxTitle) {
+      events.push({
+        title: approxTitle,
+        isOfficialHoliday: true,
+        kind: 'lunar',
+        isApproximate: true
+      });
+    }
   }
 
   const isFri = isFridayISO(dateISO);

@@ -2,15 +2,15 @@ import { Keyboard } from 'lucide-react';
 import { AltaDrawer } from '@/components/common/AltaDrawer';
 
 const SHORTCUTS: Array<{ keys: string; desc: string }> = [
-  { keys: 'Ctrl / ⌘ + K', desc: 'باز کردن جستجوی سراسری و پالت دستورات' },
-  { keys: 'C', desc: 'ساخت سریع کار جدید' },
-  { keys: 'Alt + N', desc: 'پرش به نوار ثبت هوشمند سریع (Smart Inbox)' },
-  { keys: 'F', desc: 'ورود و خروج به حالت تمرکز ذن (Zen Focus)' },
-  { keys: '۱ تا ۸', desc: 'جابجایی مستقیم بین ۸ نمای اصلی ALTA' },
-  { keys: 'Ctrl + Z', desc: 'بازگردانی (Undo) آخرین تغییر' },
-  { keys: 'Ctrl + Shift + Z', desc: 'اعمال مجدد (Redo) تغییر' },
-  { keys: 'Ctrl + Shift + D', desc: 'پنل عیب‌یابی عملکرد و بنچمارک توسعه‌دهنده' },
-  { keys: '?', desc: 'نمایش راهنمای میانبرهای کیبورد' }
+  { keys: 'Ctrl / ⌘ + K', desc: 'باز کردن جست‌وجوی سراسری و پالت دستورها' },
+  { keys: 'C', desc: 'ساخت کار جدید' },
+  { keys: 'Alt + N', desc: 'پرش به نوار ثبت سریع (صندوق ورودی)' },
+  { keys: 'F', desc: 'ورود و خروج به اتاق تمرکز ذن' },
+  { keys: '۱ تا ۸', desc: 'جابه‌جایی مستقیم بین ۸ نمای اصلی ALTA' },
+  { keys: 'Ctrl + Z', desc: 'بازگردانی آخرین تغییر' },
+  { keys: 'Ctrl + Shift + Z', desc: 'اعمال دوبارهٔ تغییر' },
+  { keys: 'Ctrl + Shift + D', desc: 'پنل عیب‌یابی عملکرد توسعه‌دهنده' },
+  { keys: '?', desc: 'نمایش راهنمای میان‌برهای صفحه‌کلید' }
 ];
 
 export function ShortcutsModal({
@@ -26,8 +26,8 @@ export function ShortcutsModal({
       onOpenChange={onOpenChange}
       side="center"
       maxWidthClass="max-w-lg"
-      title="میانبرهای صفحه‌کلید ALTA"
-      description="ناوبری سریع و کنترل بدون موس در تمام بخش‌های سیستم‌عامل شخصی"
+      title="میان‌برهای صفحه‌کلید ALTA"
+      description="ناوبری سریع و کنترل بدون موس در تمام بخش‌های برنامه"
     >
       <div className="flex flex-col gap-2">
         {SHORTCUTS.map((item) => (

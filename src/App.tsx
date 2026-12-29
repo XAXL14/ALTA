@@ -301,8 +301,14 @@ export function App() {
 
   if (!ready) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-[#F5F7FA] flex items-center justify-center text-sm tracking-wide">
-        ALTA — در حال آماده‌سازی...
+      <div
+        dir="rtl"
+        lang="fa"
+        className="min-h-screen bg-[#0B0C10] text-[#F5F7FA] flex items-center justify-center text-sm"
+      >
+        <span>
+          در حال آماده‌سازی <bdi dir="ltr">ALTA</bdi>…
+        </span>
       </div>
     );
   }

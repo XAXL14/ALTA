@@ -40,9 +40,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'ALTA — برنامه‌ریز روزانه هوشمند',
+        name: 'برنامه‌ریز روزانه ALTA',
         short_name: 'ALTA',
-        description: 'برنامه‌ریز روزانه شخصی فارسی با تقویم شمسی، تایم‌بلاکینگ، پومودورو و تحلیل بهره‌وری',
+        description: 'برنامه‌ریز روزانه فارسی با تقویم شمسی، زمان‌بندی ساعتی، پومودورو و گزارش‌های تحلیلی',
         theme_color: '#000000',
         background_color: '#000000',
         display: 'standalone',

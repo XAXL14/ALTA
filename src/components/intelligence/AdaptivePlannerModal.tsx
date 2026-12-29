@@ -96,13 +96,13 @@ export function AdaptivePlannerModal({
       onOpenChange={onOpenChange}
       side="center"
       maxWidthClass="max-w-2xl"
-      title="برنامه‌ریز تطبیقی هوشمند (پیش‌نمایش قبل از تایید)"
-      description={`مقایسه وضعیت فعلی و پیشنهادی برای ${formatJalaliShort(proposal.dateISO)}`}
+      title="برنامه‌ریز تطبیقی (پیش‌نمایش پیش از تأیید)"
+      description={`مقایسهٔ وضعیت فعلی و پیشنهادی برای ${formatJalaliShort(proposal.dateISO)}`}
     >
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-3">
-            <div className="text-[11px] text-[var(--text-muted)]">بار کاری فعلی (Before)</div>
+            <div className="text-[11px] text-[var(--text-muted)]">بار کاری فعلی</div>
             <div
               className={cn(
                 'text-lg font-extrabold tabular-nums mt-0.5',
@@ -117,7 +117,7 @@ export function AdaptivePlannerModal({
           </div>
 
           <div className="rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary-border)] p-3">
-            <div className="text-[11px] text-[var(--accent-primary-ink)]">بار کاری پیشنهادی (After)</div>
+            <div className="text-[11px] text-[var(--accent-primary-ink)]">بار کاری پیشنهادی</div>
             <div className="text-lg font-extrabold tabular-nums text-emerald-400 mt-0.5">
               {formatMinutesPersian(proposal.afterMinutes)}
             </div>
@@ -130,9 +130,9 @@ export function AdaptivePlannerModal({
         {proposal.changes.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[var(--border-hairline)] p-6 text-center flex flex-col items-center gap-2">
             <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-            <div className="text-xs font-bold">برنامه امروز شما کاملاً متعادل و زمان‌بندی‌شده است.</div>
+            <div className="text-xs font-bold">برنامهٔ امروز متعادل و زمان‌بندی‌شده است.</div>
             <p className="text-[11px] text-[var(--text-muted)]">
-              نیازی به جابجایی یا زمان‌بندی مجدد تشخیص داده نشد.
+              نیازی به جابه‌جایی یا زمان‌بندی دوباره تشخیص داده نشد.
             </p>
           </div>
         ) : (
@@ -186,7 +186,7 @@ export function AdaptivePlannerModal({
           </Button>
           <Button variant="primary" onClick={() => void handleApply()} disabled={proposal.changes.length === 0}>
             <CheckCircle2 className="w-4 h-4" />
-            تایید و اعمال برنامه جدید
+            تأیید و اعمال برنامهٔ جدید
           </Button>
         </div>
       </div>

@@ -259,7 +259,7 @@ fn audit_ast_security(val: &Value, path: &str, depth: usize, issues: &mut Vec<Va
             "NESTING_TOO_DEEP",
             IssueSeverity::Security,
             path,
-            format!("عمق تو در تویی JSON از {} لایه فراتر رفته است.", MAX_JSON_DEPTH),
+            format!("عمق تودرتویی JSON از {} لایه فراتر رفته است.", MAX_JSON_DEPTH),
         );
         return;
     }
@@ -572,7 +572,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
                 "INVALID_ENVELOPE_APP",
                 IssueSeverity::Security,
                 "$.app",
-                "شناسه برنامه امضاشده در فایل پشتیبان ALTA نیست.",
+                "شناسهٔ برنامهٔ امضاشده در این فایل پشتیبان متعلق به ALTA نیست.",
             );
         }
         let ver_ok = root_obj
@@ -586,7 +586,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
                 "UNSUPPORTED_SCHEMA_VERSION",
                 IssueSeverity::Technical,
                 "$.schemaVersion",
-                "نسخه اسکیما پشتیبان پشتیبانی نمی‌شود.",
+                "نسخهٔ ساختار این فایل پشتیبان پشتیبانی نمی‌شود.",
             );
         }
 
@@ -612,7 +612,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
                     "MISSING_SIGNATURE",
                     IssueSeverity::Security,
                     "$.sha256",
-                    "فیلد امضای SHA-256 در پاکت پشتیبان معتبر وجود ندارد.",
+                    "فیلد امضای SHA-256 در بستهٔ پشتیبان معتبر وجود ندارد.",
                 );
             }
         }
@@ -625,7 +625,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
                     "MISSING_DATA_OBJECT",
                     IssueSeverity::Technical,
                     "$.data",
-                    "بخش data در فایل پشتیبان باید یک آبجکت باشد.",
+                    "بخش «data» در فایل پشتیبان باید ساختار آبجکت داشته باشد.",
                 );
                 return NativeValidationReport {
                     ok: false,
@@ -643,7 +643,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
                 "INVALID_ENVELOPE",
                 IssueSeverity::Security,
                 "$.sha256",
-                format!("ساختار امضای پشتیبان ناقص است ({}).", sha_val),
+                "ساختار امضای فایل پشتیبان ناقص است.",
             );
         }
         (root_obj, "$")
@@ -783,23 +783,23 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
 
             if let (Some(s), Some(e)) = (start_min, end_min) {
                 if e <= s {
-                    push_issue(&mut issues, "INVALID_TIME_RANGE", IssueSeverity::Technical, format!("{}.endTime", p), "ساعت پایان باید اکیداً بعد از ساعت شروع باشد.");
+                    push_issue(&mut issues, "INVALID_TIME_RANGE", IssueSeverity::Technical, format!("{}.endTime", p), "ساعت پایان باید پس از ساعت شروع باشد.");
                 }
             }
 
             match obj.get("priority").and_then(Value::as_str) {
                 Some("high" | "medium" | "low") => {}
-                _ => push_issue(&mut issues, "INVALID_ENUM", IssueSeverity::Technical, format!("{}.priority", p), "مقدار اولویت نامعتبر است."),
+                _ => push_issue(&mut issues, "INVALID_ENUM", IssueSeverity::Technical, format!("{}.priority", p), "مقدار اولویت کار نامعتبر است."),
             }
 
             match obj.get("energyLevel").and_then(Value::as_str) {
                 Some("deep" | "medium" | "light") => {}
-                _ => push_issue(&mut issues, "INVALID_ENUM", IssueSeverity::Technical, format!("{}.energyLevel", p), "مقدار سطح انرژی نامعتبر است."),
+                _ => push_issue(&mut issues, "INVALID_ENUM", IssueSeverity::Technical, format!("{}.energyLevel", p), "مقدار سطح انرژی کار نامعتبر است."),
             }
 
             if let Some(sub_val) = obj.get("subtasks") {
                 if !sub_val.is_array() {
-                    push_issue(&mut issues, "INVALID_TYPE", IssueSeverity::Technical, format!("{}.subtasks", p), "فیلد ریزکارها باید آرایه باشد.");
+                    push_issue(&mut issues, "INVALID_TYPE", IssueSeverity::Technical, format!("{}.subtasks", p), "فیلد زیرکارها باید آرایه باشد.");
                 }
             }
             if let Some(tags_val) = obj.get("tags") {
@@ -810,7 +810,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
 
             if let Some(loc_val) = obj.get("locationOrLink").and_then(Value::as_str) {
                 if !validate_url_or_location(loc_val) {
-                    push_issue(&mut issues, "XSS_OR_UNSAFE_URI", IssueSeverity::Security, format!("{}.locationOrLink", p), "پروتکل لینک در فیلد مکان/لینک فقط باید http:// یا https:// باشد.");
+                    push_issue(&mut issues, "XSS_OR_UNSAFE_URI", IssueSeverity::Security, format!("{}.locationOrLink", p), "نشانی در فیلد مکان یا پیوند فقط می‌تواند با «http://» یا «https://» آغاز شود.");
                 }
             }
 
@@ -846,7 +846,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
                 }
             }
             if obj.contains_key("streak") {
-                push_issue(&mut issues, "FORBIDDEN_STATIC_STREAK", IssueSeverity::Technical, format!("{}.streak", p), "فیلد استاتیک streak در مدل عادت مجاز نیست (باید پویا از completedDates محاسبه شود).");
+                push_issue(&mut issues, "FORBIDDEN_STATIC_STREAK", IssueSeverity::Technical, format!("{}.streak", p), "فیلد «streak» در مدل عادت مجاز نیست؛ پیوستگی به‌صورت پویا از «completedDates» محاسبه می‌شود.");
             }
             match obj.get("completedDates").and_then(Value::as_array) {
                 Some(dates) => {
@@ -857,7 +857,7 @@ pub fn validate_import_json_native(raw_text: &str) -> NativeValidationReport {
                         }
                     }
                 }
-                None => push_issue(&mut issues, "MISSING_COLLECTION", IssueSeverity::Technical, format!("{}.completedDates", p), "آرایه completedDates برای عادت ضروری است."),
+                None => push_issue(&mut issues, "MISSING_COLLECTION", IssueSeverity::Technical, format!("{}.completedDates", p), "آرایهٔ «completedDates» برای عادت لازم است."),
             }
         }
     }

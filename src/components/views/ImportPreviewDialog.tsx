@@ -66,8 +66,8 @@ export function ImportPreviewDialog({
       applySettingsToUi(nextSettings);
       pushToast(
         mode === 'merge'
-          ? 'داده‌های تاییدشده با پایگاه‌داده فعلی ادغام شدند.'
-          : 'جایگزینی کامل با دانلود بکاپ احتیاطی انجام شد.',
+          ? 'داده‌های تأییدشده با پایگاه‌دادهٔ فعلی ادغام شدند.'
+          : 'جایگزینی کامل پس از دریافت پشتیبان احتیاطی انجام شد.',
         'success'
       );
       onImported();
@@ -90,11 +90,11 @@ export function ImportPreviewDialog({
       }}
       side="center"
       maxWidthClass="max-w-xl"
-      title={ok ? 'تایید ایمنی و پیش‌نمایش پشتیبان ALTA' : 'ورود فایل مسدود شد (Fail-Closed)'}
+      title={ok ? 'تأیید ایمنی و پیش‌نمایش پشتیبان ALTA' : 'ورود فایل مسدود شد'}
       description={
         ok
-          ? 'تمامی بررسی‌های امنیتی، نوع داده‌ها، یکپارچگی ارجاع‌ها و تاریخ‌های میلادی با موفقیت تایید شدند.'
-          : 'به دلیل نقض قوانین امنیتی یا ساختار فنی، این فایل رد شد و هیچ تغییری در پایگاه‌داده اعمال نگردید.'
+          ? 'همهٔ بررسی‌های امنیتی، نوع داده‌ها، پیوندها و تاریخ‌های میلادی با موفقیت تأیید شد.'
+          : 'به دلیل نقض قوانین امنیتی یا ساختار فنی، این فایل رد شد و تغییری در پایگاه‌داده ثبت نشد.'
       }
     >
       <div className="flex flex-col gap-4">
@@ -102,10 +102,18 @@ export function ImportPreviewDialog({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
             <Cpu className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
-            <span>{engine === 'rust-native' ? 'موتور بومی Rust فعال' : 'دروازه‌بان سخت‌گیرانه مرورگر'}</span>
+            <span>
+              {engine === 'rust-native' ? (
+                <>
+                  موتور بومی <bdi dir="ltr">Rust</bdi> فعال
+                </>
+              ) : (
+                'دروازه‌بان سخت‌گیرانهٔ مرورگر'
+              )}
+            </span>
           </span>
-          <span className="text-[var(--text-subtle)] tabular-nums" dir="ltr">
-            Gatekeeper: {durationMs} ms
+          <span className="text-[var(--text-subtle)] tabular-nums">
+            زمان بررسی: {toPersianDigits(durationMs)} میلی‌ثانیه
           </span>
         </div>
 
@@ -139,9 +147,13 @@ export function ImportPreviewDialog({
             )}
             <div className="text-xs leading-relaxed flex-1 min-w-0">
               <div className="font-bold text-[var(--text-primary)]">
-                {integrityStatus === 'verified'
-                  ? 'امضای دیجیتال SHA-256 معتبر و یکپارچگی فایل تایید شد'
-                  : 'فایل بدون امضای نسخه ۳ معتبرسازی فنی و امنیتی شد'}
+                {integrityStatus === 'verified' ? (
+                  <>
+                    امضای دیجیتال <bdi dir="ltr">SHA-256</bdi> معتبر و یکپارچگی فایل تأیید شد
+                  </>
+                ) : (
+                  'فایل بدون امضای نسخهٔ ۳ از نظر فنی و امنیتی تأیید شد'
+                )}
               </div>
               {summary.computedSha256 && (
                 <div className="text-[10px] text-[var(--text-muted)] font-mono truncate mt-1" dir="ltr">
@@ -160,7 +172,7 @@ export function ImportPreviewDialog({
                   ({toPersianDigits(securityIssues.length)} امنیتی · {toPersianDigits(technicalIssues.length)} فنی)
                 </div>
                 <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                  طبق سیاست ایمنی Fail-Closed، فایل‌های آسیب‌دیده یا دست‌کاری‌شده به صورت خودکار اصلاح و وارد نمی‌شوند.
+                  طبق سیاست ایمنی، فایل‌های آسیب‌دیده یا دست‌کاری‌شده به‌صورت خودکار اصلاح و وارد نمی‌شوند.
                 </p>
               </div>
             </div>

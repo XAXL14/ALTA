@@ -42,7 +42,7 @@ export function MorningPlanModal() {
     >
       <DialogContent
         title="آیین برنامه‌ریزی صبحگاهی"
-        description={`${formatJalaliFull(todayISO)} — گام ${toPersianDigits(step)} از ۳`}
+        description={`${formatJalaliFull(todayISO)} · گام ${toPersianDigits(step)} از ۳`}
       >
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-2">
@@ -65,7 +65,7 @@ export function MorningPlanModal() {
               </div>
               {inboxTasks.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)] py-4 text-center rounded-xl border border-dashed border-[var(--border-hairline)]">
-                  صندوق ورودی خالی است و همه کارهای مهم زمان‌بندی شده‌اند.
+                  صندوق ورودی خالی است و همهٔ کارهای مهم زمان‌بندی شده‌اند.
                 </p>
               ) : (
                 <div className="flex flex-col gap-2 max-h-56 overflow-y-auto">
@@ -129,7 +129,7 @@ export function MorningPlanModal() {
                           }
                         }}
                       >
-                        {t.isTop3 ? 'حیاتی ★' : 'انتخاب'}
+                        {t.isTop3 ? 'حیاتی' : 'انتخاب'}
                       </Button>
                     </div>
                   </div>
@@ -142,7 +142,7 @@ export function MorningPlanModal() {
             <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-input)] p-4 flex flex-col gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>آماده شروع یک روز متمرکز!</span>
+                <span>برنامهٔ امروز آماده است.</span>
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
                 مجموع زمان کارهای امروز: <strong className="tabular-nums">{formatMinutesPersian(totalEstimatedMins)}</strong> ({toPersianDigits(todayTasks.length)} کار، {toPersianDigits(top3Count)} اولویت حیاتی).
@@ -222,7 +222,7 @@ export function ShutdownRitualModal() {
       await noteRepo.upsert(todayISO, { mood });
     }
     setOpen(false);
-    pushToast('روز با آرامش بسته شد. شب خوش!', 'success');
+    pushToast('روز با آرامش بسته شد. شب به‌خیر.', 'success');
   };
 
   return (
@@ -237,8 +237,8 @@ export function ShutdownRitualModal() {
       }}
     >
       <DialogContent
-        title="آیین بستن روز (Shutdown Ritual)"
-        description={`${formatJalaliFull(todayISO)} — گام ${toPersianDigits(step)} از ۳`}
+        title="آیین پایان روز"
+        description={`${formatJalaliFull(todayISO)} · گام ${toPersianDigits(step)} از ۳`}
       >
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-2">
@@ -281,7 +281,7 @@ export function ShutdownRitualModal() {
               </div>
               {unfinishedNonRecurring.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)] text-center py-4 rounded-xl border border-dashed border-[var(--border-hairline)]">
-                  تمام کارهای امروز به پایان رسیده‌اند!
+                  همهٔ کارهای امروز انجام شده‌اند.
                 </p>
               ) : (
                 <div className="flex flex-col gap-2 max-h-56 overflow-y-auto">

@@ -408,7 +408,7 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
               <Input
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
-                placeholder="نام دسته جدید..."
+                placeholder="نام دستهٔ جدید…"
                 className="flex-1 min-w-[140px] h-8 text-xs"
               />
               <select
@@ -469,7 +469,7 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
               <Input
                 value={newProjName}
                 onChange={(e) => setNewProjName(e.target.value)}
-                placeholder="نام پروژه جدید..."
+                placeholder="نام پروژهٔ جدید…"
                 className="flex-1 h-8 text-xs"
               />
               <Button type="submit" size="sm" variant="secondary">
@@ -484,11 +484,11 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => void handleExportJSON()}>
                 <Download className="w-3.5 h-3.5" />
-                خروجی JSON
+                <span>خروجی <bdi dir="ltr">JSON</bdi></span>
               </Button>
               <label className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs font-medium cursor-pointer hover:bg-[var(--bg-hover)]">
                 <Upload className="w-3.5 h-3.5" />
-                <span>وارد کردن JSON</span>
+                <span>وارد کردن <bdi dir="ltr">JSON</bdi></span>
                 <input
                   type="file"
                   accept=".json,application/json"
@@ -498,7 +498,7 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
               </label>
               <Button size="sm" variant="secondary" onClick={() => void handleExportMarkdown()}>
                 <FileText className="w-3.5 h-3.5" />
-                خروجی Markdown
+                <span>خروجی <bdi dir="ltr">Markdown</bdi></span>
               </Button>
               <Button size="sm" variant="danger" onClick={() => setConfirmClear(true)}>
                 <Trash2 className="w-3.5 h-3.5" />

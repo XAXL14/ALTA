@@ -26,6 +26,8 @@
     margin: 0;
     min-block-size: 100svh;
     font-family: var(--font-sans);
+    line-height: 1.7;
+    letter-spacing: 0;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     overflow-x: clip;
@@ -35,6 +37,8 @@
   h2,
   h3,
   h4 {
+    line-height: 1.5;
+    letter-spacing: 0;
     text-wrap: balance;
   }
 
@@ -78,6 +82,40 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Persian Prose & Rendered Markdown Lists */
+.prose-fa {
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  letter-spacing: 0;
+}
+
+.prose-fa p,
+.prose-fa li {
+  line-height: 1.8;
+}
+
+.prose-fa ul,
+.prose-fa ol {
+  padding-inline-start: 1.5em;
+  margin-block: 0.45rem;
+}
+
+.prose-fa ul {
+  list-style-type: disc;
+}
+
+.prose-fa ol {
+  list-style-type: persian;
+}
+
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 /* Machined Atelier Panels */

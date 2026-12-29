@@ -320,7 +320,7 @@ export function TaskInspectorDrawer() {
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div dir="rtl" lang="fa" className="fixed inset-0 z-50 flex justify-end">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -330,6 +330,10 @@ export function TaskInspectorDrawer() {
           />
 
           <motion.aside
+            role="dialog"
+            aria-modal="true"
+            dir="rtl"
+            lang="fa"
             layoutId={existingTask ? `alta-task-drawer-${existingTask.id}` : undefined}
             initial={{ x: '-100%', opacity: 0.6 }}
             animate={{ x: 0, opacity: 1 }}
@@ -364,14 +368,14 @@ export function TaskInspectorDrawer() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="عنوان دقیق و قابل اقدام..."
+                  placeholder="عنوان دقیق و قابل انجام…"
                   className="text-sm font-semibold h-10"
                 />
                 <Textarea
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="یادداشت‌ها، معیار انجام یا جزئیات تکمیلی..."
+                  placeholder="یادداشت‌ها، معیار انجام یا جزئیات تکمیلی…"
                 />
               </div>
 
@@ -453,7 +457,7 @@ export function TaskInspectorDrawer() {
                         onChange={(e) => handleEndChange(e.target.value)}
                         className="h-9 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] px-2 text-xs text-[var(--text-primary)] tabular-nums disabled:opacity-45"
                       >
-                        <option value="">—</option>
+                        <option value="">بدون ساعت</option>
                         {TIME_SLOTS.map((slot) => (
                           <option key={slot} value={slot}>
                             {toPersianDigits(slot)}
@@ -491,7 +495,7 @@ export function TaskInspectorDrawer() {
                   <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-3 py-2 text-xs text-amber-200 flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <span>
-                      تداخل زمانی غیرمسدودکننده با «{conflictTask.title}» ({toPersianDigits(conflictTask.startTime ?? '')}–
+                      تداخل زمانی غیرمسدودکننده با «{conflictTask.title}» ({toPersianDigits(conflictTask.startTime ?? '')} تا{' '}
                       {toPersianDigits(conflictTask.endTime ?? '')})
                     </span>
                   </div>
@@ -542,7 +546,7 @@ export function TaskInspectorDrawer() {
                         addSubtask();
                       }
                     }}
-                    placeholder="افزودن گام کوچک..."
+                    placeholder="افزودن گام کوچک…"
                   />
                   <Button variant="secondary" onClick={addSubtask}>
                     <Plus className="w-4 h-4" />
@@ -688,7 +692,7 @@ export function TaskInspectorDrawer() {
                           addTag();
                         }
                       }}
-                      placeholder="#امتحان..."
+                      placeholder="#امتحان…"
                     />
                     <Button variant="secondary" size="icon" onClick={addTag}>
                       <Plus className="w-4 h-4" />
@@ -717,9 +721,10 @@ export function TaskInspectorDrawer() {
                   </label>
                   <Input
                     id="ins-loc"
+                    dir="auto"
                     value={locationOrLink}
                     onChange={(e) => setLocationOrLink(e.target.value)}
-                    placeholder="اتاق ۳۰۲ یا لینک جلسه..."
+                    placeholder="اتاق ۳۰۲ یا پیوند جلسه…"
                   />
                 </div>
               </div>
@@ -729,7 +734,9 @@ export function TaskInspectorDrawer() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
                     <Repeat className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
-                    تکرار استاندارد (RFC 5545)
+                    <span>
+                      تکرار استاندارد (<bdi dir="ltr">RFC 5545</bdi>)
+                    </span>
                   </span>
                   <select
                     aria-label="نوع تکرار"

@@ -13,27 +13,27 @@ export function getCircadianInfo(date = new Date()): CircadianInfo {
     return {
       phase: 'dawn',
       label: 'سحرگاه و شروع آرام',
-      greeting: 'صبح بخیر — زمان طلایی شفاف‌سازی اهداف روز'
+      greeting: 'صبح به‌خیر؛ زمان مناسب شفاف‌سازی اهداف روز'
     };
   }
   if (minutes >= 8 * 60 + 30 && minutes < 17 * 60) {
     return {
       phase: 'day',
       label: 'اوج تمرکز روزانه',
-      greeting: 'روز پربازده — زمان اجرای کارهای عمیق'
+      greeting: 'روز پربازده؛ زمان انجام کارهای عمیق'
     };
   }
   if (minutes >= 17 * 60 && minutes < 20 * 60) {
     return {
       phase: 'dusk',
       label: 'غروب و جمع‌بندی',
-      greeting: 'عصر بخیر — جمع‌بندی پیشرفت‌ها و آماده‌سازی فردا'
+      greeting: 'عصر به‌خیر؛ جمع‌بندی پیشرفت‌ها و آماده‌سازی فردا'
     };
   }
   return {
     phase: 'night',
     label: 'شب آرام و بازیابی',
-    greeting: 'شب بخیر — کارهای سبک و مرور آرام روز'
+    greeting: 'شب به‌خیر؛ کارهای سبک و مرور آرام روز'
   };
 }
 

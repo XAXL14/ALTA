@@ -208,13 +208,13 @@ function auditAstSecurity(
   issues: GatekeeperIssue[]
 ): void {
   if (depth > MAX_JSON_DEPTH) {
-    pushIssue(
-      issues,
-      'NESTING_TOO_DEEP',
-      'security',
-      path,
-      `عمق تو در تویی JSON از ${MAX_JSON_DEPTH} لایه فراتر رفته است.`
-    );
+      pushIssue(
+        issues,
+        'NESTING_TOO_DEEP',
+        'security',
+        path,
+        `عمق تودرتویی JSON از ${MAX_JSON_DEPTH} لایه فراتر رفته است.`
+      );
     return;
   }
 
@@ -392,7 +392,7 @@ export function validateImportJsonStrict(
         'INVALID_ENVELOPE_APP',
         'security',
         '$.app',
-        'شناسه برنامه امضاشده در فایل پشتیبان ALTA نیست.'
+        'شناسهٔ برنامهٔ امضاشده در این فایل پشتیبان متعلق به ALTA نیست.'
       );
     }
     if (
@@ -406,7 +406,7 @@ export function validateImportJsonStrict(
         'UNSUPPORTED_SCHEMA_VERSION',
         'technical',
         '$.schemaVersion',
-        'نسخه اسکیما پشتیبان پشتیبانی نمی‌شود.'
+        'نسخهٔ ساختار این فایل پشتیبان پشتیبانی نمی‌شود.'
       );
     }
 
@@ -429,7 +429,7 @@ export function validateImportJsonStrict(
         'MISSING_SIGNATURE',
         'security',
         '$.sha256',
-        'فیلد امضای SHA-256 در پاکت پشتیبان معتبر وجود ندارد.'
+        'فیلد امضای SHA-256 در بستهٔ پشتیبان معتبر وجود ندارد.'
       );
     }
 
@@ -439,7 +439,7 @@ export function validateImportJsonStrict(
         'MISSING_DATA_OBJECT',
         'technical',
         '$.data',
-        'بخش data در فایل پشتیبان باید یک آبجکت باشد.'
+        'بخش «data» در فایل پشتیبان باید ساختار آبجکت داشته باشد.'
       );
       return fail();
     }
@@ -452,7 +452,7 @@ export function validateImportJsonStrict(
         'INVALID_ENVELOPE',
         'security',
         '$.sha256',
-        'ساختار پاکت امضاشده پشتیبان ناقص است.'
+        'ساختار امضای فایل پشتیبان ناقص است.'
       );
     }
     dataObj = parsed;
@@ -506,7 +506,7 @@ export function validateImportJsonStrict(
       'INVALID_TYPE',
       'technical',
       `${dataPath}.smartFilters`,
-      'فیلد smartFilters باید آرایه باشد.'
+      'فیلد «smartFilters» باید آرایه باشد.'
     );
   }
   summary.smartFiltersCount = smartFiltersRaw.length;
@@ -544,7 +544,7 @@ export function validateImportJsonStrict(
         pushIssue(issues, 'INVALID_TIMESTAMP', 'technical', `${p}.createdAt`, 'زمان ایجاد دسته‌بندی نامعتبر است.');
       }
       if (!isValidIsoTimestamp(item.updatedAt)) {
-        pushIssue(issues, 'INVALID_TIMESTAMP', 'technical', `${p}.updatedAt`, 'زمان بروزرسانی دسته‌بندی نامعتبر است.');
+        pushIssue(issues, 'INVALID_TIMESTAMP', 'technical', `${p}.updatedAt`, 'زمان به‌روزرسانی دسته‌بندی نامعتبر است.');
       }
       if (typeof item.id === 'string' && typeof item.name === 'string' && isValidHexColor(item.color)) {
         categories.push({
@@ -625,7 +625,7 @@ export function validateImportJsonStrict(
         pushIssue(issues, 'INVALID_TIMESTAMP', 'technical', `${p}.createdAt`, 'زمان ایجاد کار نامعتبر است.');
       }
       if (!isValidIsoTimestamp(item.updatedAt)) {
-        pushIssue(issues, 'INVALID_TIMESTAMP', 'technical', `${p}.updatedAt`, 'زمان بروزرسانی کار نامعتبر است.');
+        pushIssue(issues, 'INVALID_TIMESTAMP', 'technical', `${p}.updatedAt`, 'زمان به‌روزرسانی کار نامعتبر است.');
       }
       if (typeof item.categoryId !== 'string' || !catIds.has(item.categoryId)) {
         pushIssue(issues, 'ORPHAN_REFERENCE', 'technical', `${p}.categoryId`, 'شناسه دسته‌بندی کار نامعتبر یا حذف‌شده است.');
@@ -669,7 +669,7 @@ export function validateImportJsonStrict(
           'INVALID_TIME_RANGE',
           'technical',
           `${p}.endTime`,
-          'ساعت پایان باید اکیداً بعد از ساعت شروع باشد.'
+          'ساعت پایان باید پس از ساعت شروع باشد.'
         );
       }
 
@@ -680,7 +680,7 @@ export function validateImportJsonStrict(
         pushIssue(issues, 'INVALID_ENUM', 'technical', `${p}.energyLevel`, 'مقدار سطح انرژی کار نامعتبر است.');
       }
       if (item.subtasks !== undefined && !Array.isArray(item.subtasks)) {
-        pushIssue(issues, 'INVALID_TYPE', 'technical', `${p}.subtasks`, 'فیلد ریزکارها باید آرایه باشد.');
+        pushIssue(issues, 'INVALID_TYPE', 'technical', `${p}.subtasks`, 'فیلد زیرکارها باید آرایه باشد.');
       }
       if (item.tags !== undefined && !Array.isArray(item.tags)) {
         pushIssue(issues, 'INVALID_TYPE', 'technical', `${p}.tags`, 'فیلد برچسب‌ها باید آرایه باشد.');
@@ -691,7 +691,7 @@ export function validateImportJsonStrict(
           'XSS_OR_UNSAFE_URI',
           'security',
           `${p}.locationOrLink`,
-          'پروتکل لینک در فیلد مکان/لینک فقط باید http:// یا https:// باشد.'
+          'نشانی در فیلد مکان یا پیوند فقط می‌تواند با «http://» یا «https://» آغاز شود.'
         );
       }
       if (item.rrule !== undefined && item.rrule !== null) {
@@ -784,11 +784,11 @@ export function validateImportJsonStrict(
           'FORBIDDEN_STATIC_STREAK',
           'technical',
           `${p}.streak`,
-          'فیلد استاتیک streak در مدل عادت مجاز نیست (باید پویا از completedDates محاسبه شود).'
+          'فیلد «streak» در مدل عادت مجاز نیست؛ پیوستگی به‌صورت پویا از «completedDates» محاسبه می‌شود.'
         );
       }
       if (!Array.isArray(item.completedDates)) {
-        pushIssue(issues, 'MISSING_COLLECTION', 'technical', `${p}.completedDates`, 'آرایه completedDates برای عادت ضروری است.');
+        pushIssue(issues, 'MISSING_COLLECTION', 'technical', `${p}.completedDates`, 'آرایهٔ «completedDates» برای عادت لازم است.');
       } else {
         item.completedDates.forEach((d, di) => {
           if (!isValidStrictGregorianISO(d)) {
@@ -1000,7 +1000,7 @@ export async function applyVerifiedImport(
   options?: { createSafetyBackup?: boolean }
 ): Promise<{ safetyBackupJSON: string | null }> {
   if (!validated.ok || !validated.payload || validated.issues.length > 0) {
-    throw new Error('فایل واردشده به دلیل نقض قوانین امنیتی یا فنی مسدود شده است و قابل اعمال نیست.');
+    throw new Error('فایل انتخاب‌شده به دلیل نقص فنی یا امنیتی مسدود شد و در پایگاه‌داده ثبت نمی‌شود.');
   }
 
   let safetyBackupJSON: string | null = null;

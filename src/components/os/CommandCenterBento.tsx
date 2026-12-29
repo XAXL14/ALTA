@@ -402,7 +402,7 @@ export function CommandCenterBento({
             )}
           </div>
 
-          <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--text-primary)] leading-snug tabular-nums">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-[var(--text-primary)] leading-normal tabular-nums">
             {formatJalaliFull(dateISO)}
           </h1>
 
@@ -454,7 +454,7 @@ export function CommandCenterBento({
                   تمرکز
                 </span>
                 <span className="font-bold text-[var(--text-primary)]">
-                  {toPersianDigits(summary.focusMinutes)} د
+                  {toPersianDigits(summary.focusMinutes)} دقیقه
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 min-w-0 whitespace-nowrap">
@@ -541,7 +541,7 @@ export function CommandCenterBento({
               </div>
               <div className="grid grid-cols-3 gap-2 text-[11px]">
                 <div className="rounded-lg bg-[var(--bg-input)] px-2.5 py-2 border border-[var(--border-hairline)]">
-                  <div className="text-[var(--text-subtle)]">صبح (۰۶–۱۲)</div>
+                  <div className="text-[var(--text-subtle)]">صبح (۰۶ تا ۱۲)</div>
                   <div className="font-semibold text-[var(--text-primary)] mt-0.5">تمرکز عمیق</div>
                 </div>
                 <div className="rounded-lg bg-[var(--bg-input)] px-2.5 py-2 border border-[var(--border-hairline)]">
