@@ -1,4 +1,4 @@
-import { Download, FileText, Sparkles } from 'lucide-react';
+import { CheckCircle2, Download, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import type { WeeklyIntelligenceReport } from '@/engines/intelligence/weeklyReportEngine';
 import { useUndoStore } from '@/store/useUndoStore';
@@ -68,7 +68,7 @@ export function WeeklyReportCard({ report }: { report: WeeklyIntelligenceReport 
       <ul className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-3 flex flex-col gap-1.5 text-xs text-[var(--text-secondary)]">
         {report.highlights.map((line, i) => (
           <li key={i} className="flex items-start gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary-ink)] mt-0.5 shrink-0" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-primary-ink)] mt-0.5 shrink-0" />
             <span>{line}</span>
           </li>
         ))}

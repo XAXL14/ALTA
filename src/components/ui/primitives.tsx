@@ -15,9 +15,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'secondary', size = 'md', type = 'button', ...props }, ref) => {
     const variantCls = {
       primary:
-        'bg-[var(--accent-primary)] text-white hover:brightness-110 border border-white/15 shadow-[0_0_20px_-6px_rgba(139,92,246,0.6)]',
+        'bg-[var(--accent-primary)] text-white hover:brightness-110 border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] active:scale-[0.985]',
       secondary:
-        'bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)]',
+        'bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)] shadow-[var(--inner-edge)]',
       outline:
         'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)]',
       ghost: 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
@@ -36,7 +36,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          'inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/70 whitespace-nowrap shrink-0',
+          'inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary-ink)]/70 whitespace-nowrap shrink-0',
           variantCls,
           sizeCls,
           className
@@ -53,7 +53,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'w-full h-9 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-indigo-400/60 focus:ring-2 focus:ring-indigo-500/20 transition-colors',
+        'w-full h-9 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent-primary-ink)]/65 focus:ring-2 focus:ring-[var(--accent-primary-soft)] transition-[border-color,box-shadow] duration-150',
         className
       )}
       {...props}
@@ -69,7 +69,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'w-full rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-indigo-400/60 focus:ring-2 focus:ring-indigo-500/20 transition-colors resize-y',
+      'w-full rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent-primary-ink)]/65 focus:ring-2 focus:ring-[var(--accent-primary-soft)] transition-[border-color,box-shadow] duration-150 resize-y',
       className
     )}
     {...props}
@@ -81,26 +81,65 @@ export function Switch({
   checked,
   onCheckedChange,
   id,
-  ariaLabel
+  ariaLabel,
+  disabled
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   id?: string;
   ariaLabel?: string;
+  disabled?: boolean;
 }) {
   return (
     <SwitchPrimitive.Root
       id={id}
       aria-label={ariaLabel}
       checked={checked}
+      disabled={disabled}
       onCheckedChange={onCheckedChange}
       className={cn(
-        'w-10 h-5.5 rounded-full p-0.5 transition-colors cursor-pointer border border-[var(--border-hairline)] flex items-center shrink-0',
-        checked ? 'bg-indigo-500 justify-end' : 'bg-[var(--bg-input)] justify-start'
+        'w-10 h-5.5 rounded-full p-0.5 transition-colors duration-150 cursor-pointer border flex items-center shrink-0 disabled:opacity-45 disabled:cursor-not-allowed',
+        checked
+          ? 'bg-[var(--accent-primary)] border-[var(--accent-primary-border)] justify-end'
+          : 'bg-[var(--bg-input)] border-[var(--border-strong)] justify-start'
       )}
     >
-      <SwitchPrimitive.Thumb className="block w-4 h-4 rounded-full bg-white shadow-sm transition-transform" />
+      <SwitchPrimitive.Thumb className="block w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-150" />
     </SwitchPrimitive.Root>
+  );
+}
+
+export function PrecisionSlider({
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  ariaLabel,
+  className,
+  disabled
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (value: number) => void;
+  ariaLabel?: string;
+  className?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className={cn('alta-slider w-full disabled:opacity-40 disabled:cursor-not-allowed', className)}
+    />
   );
 }
 
@@ -121,10 +160,10 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-in fade-in-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/65 animate-in" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed z-50 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2 w-[calc(100vw-2rem)] max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bento-elevated p-5 md:p-6 text-[var(--text-primary)] focus:outline-none',
+          'fixed z-50 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2 w-[calc(100vw-2rem)] max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bento-elevated p-5 md:p-6 text-[var(--text-primary)] focus:outline-none alta-modal-pop',
           className
         )}
       >
@@ -142,7 +181,7 @@ export function DialogContent({
             )}
           </div>
           <DialogPrimitive.Close
-            className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
+            className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0 transition-colors"
             aria-label="بستن"
           >
             <X className="w-4 h-4" />
@@ -172,7 +211,7 @@ export function PopoverContent({
         align={align}
         sideOffset={6}
         className={cn(
-          'z-50 rounded-2xl bento-elevated p-3 text-[var(--text-primary)] shadow-2xl focus:outline-none',
+          'z-50 rounded-2xl bento-elevated p-3 text-[var(--text-primary)] focus:outline-none animate-in',
           className
         )}
       >
@@ -191,7 +230,7 @@ export function TooltipContent({ children }: { children: React.ReactNode }) {
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         sideOffset={6}
-        className="z-50 rounded-lg bento-elevated px-2.5 py-1.5 text-xs text-[var(--text-primary)] shadow-lg max-w-xs"
+        className="z-50 rounded-lg bento-elevated px-2.5 py-1.5 text-xs text-[var(--text-primary)] max-w-xs"
       >
         {children}
       </TooltipPrimitive.Content>

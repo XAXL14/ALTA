@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CheckCircle2, Moon, Sparkles, Star, Sunrise } from 'lucide-react';
+import { CheckCircle2, Moon, Star, Sunrise } from 'lucide-react';
 import { Button, Dialog, DialogContent, Textarea } from '@/components/ui/primitives';
 import { noteRepo } from '@/db/repositories/noteRepo';
 import { pomodoroRepo } from '@/db/repositories/pomodoroRepo';
@@ -51,7 +51,7 @@ export function MorningPlanModal() {
                 key={n}
                 className={cn(
                   'h-1.5 rounded-full transition-colors',
-                  step >= n ? 'bg-indigo-500' : 'bg-[var(--bg-input)]'
+                  step >= n ? 'bg-[var(--accent-primary)]' : 'bg-[var(--bg-input)]'
                 )}
               />
             ))}
@@ -141,7 +141,7 @@ export function MorningPlanModal() {
           {step === 3 && (
             <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-input)] p-4 flex flex-col gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
-                <Sparkles className="w-4 h-4" />
+                <CheckCircle2 className="w-4 h-4" />
                 <span>آماده شروع یک روز متمرکز!</span>
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
@@ -327,7 +327,7 @@ export function ShutdownRitualModal() {
                       className={cn(
                         'w-8 h-8 rounded-lg border text-xs font-bold tabular-nums cursor-pointer',
                         mood === m
-                          ? 'bg-indigo-500 border-indigo-400 text-white'
+                          ? 'bg-[var(--accent-primary)] border-[var(--accent-primary-border)] text-white'
                           : 'bg-[var(--bg-input)] border-[var(--border-hairline)] text-[var(--text-muted)]'
                       )}
                     >

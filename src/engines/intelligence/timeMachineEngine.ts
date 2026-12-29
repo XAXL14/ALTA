@@ -25,7 +25,7 @@ export function buildHistoricalDaySnapshot(params: {
     .filter((l) => !l.deletedAt && l.dateISO === dateISO)
     .reduce((sum, l) => sum + l.minutes, 0);
   const completedHabits = habits
-    .filter((h) => !h.deletedAt && h.completedDates.includes(dateISO))
+    .filter((h) => !h.deletedAt && (h.completedDates ?? []).includes(dateISO))
     .map((h) => h.title);
 
   return {

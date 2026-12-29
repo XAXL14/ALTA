@@ -14,6 +14,8 @@ import {
 } from '@dnd-kit/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Calendar,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -21,7 +23,7 @@ import {
   Moon,
   Plus,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   Star,
   Sun,
   Sunrise
@@ -34,6 +36,7 @@ import { AdaptivePlannerModal } from '@/components/intelligence/AdaptivePlannerM
 import { DeadlineRiskCard } from '@/components/intelligence/DeadlineRiskCard';
 import { CommandCenterBento } from '@/components/os/CommandCenterBento';
 import { TaskCard } from '@/components/task/TaskCard';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Button, Input } from '@/components/ui/primitives';
 import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
@@ -87,7 +90,7 @@ function HalfHourDropSlot({
       className={cn(
         'absolute inset-x-0 flex items-start cursor-pointer transition-colors',
         isHourMark && 'border-t border-dashed border-[var(--border-hairline)]',
-        isOver ? 'bg-indigo-500/20' : 'hover:bg-indigo-500/5'
+        isOver ? 'bg-[var(--accent-primary-soft)]' : 'hover:bg-[var(--accent-primary-soft)]/50'
       )}
     >
       {isHourMark && (
@@ -524,7 +527,7 @@ export function TodayView() {
                     : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
                 )}
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
                 <span>{selectedDayInfo.events[0].title}</span>
               </span>
             )}
@@ -536,7 +539,7 @@ export function TodayView() {
               variant="primary"
               onClick={() => setAdaptiveOpen(true)}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>برنامه‌ریز تطبیقی</span>
             </Button>
             <Button
@@ -596,7 +599,7 @@ export function TodayView() {
         <section className="rounded-2xl bento-card p-4 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-indigo-400" />
+              <Clock className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
               ظرفیت روزانه ({toPersianDigits(settings?.dailyCapacityHours ?? 7)} ساعت استاندارد)
             </span>
             <span
@@ -609,13 +612,11 @@ export function TodayView() {
               {isOverloaded ? ' (تراکم بالا!)' : ''}
             </span>
           </div>
-          <div className="h-2 rounded-full bg-[var(--bg-input)] overflow-hidden">
+          <div className="h-1.5 rounded-full bg-[var(--bg-input)] overflow-hidden">
             <div
               className={cn(
                 'h-full rounded-full transition-[width] duration-300',
-                isOverloaded
-                  ? 'bg-gradient-to-r from-amber-500 to-rose-500'
-                  : 'bg-gradient-to-r from-[var(--accent-primary)] to-emerald-400'
+                isOverloaded ? 'bg-[var(--status-danger)]' : 'bg-[var(--accent-primary-ink)]'
               )}
               style={{ width: `${capacityPct}%` }}
             />
@@ -627,12 +628,8 @@ export function TodayView() {
           {/* Tasks Column (7 cols) */}
           <div className="xl:col-span-7 flex flex-col gap-5 min-w-0">
             {/* Daily Top 3 Bento Card */}
-            <section className="rounded-2xl bento-card p-4 sm:p-5 relative overflow-hidden">
-              <div
-                className="pointer-events-none absolute -top-24 -end-24 w-56 h-56 rounded-full opacity-20 blur-3xl"
-                style={{ background: 'radial-gradient(circle, var(--accent-primary), transparent 70%)' }}
-              />
-              <div className="flex items-center justify-between gap-2 mb-3 relative">
+            <section className="rounded-2xl bento-card p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="text-sm font-bold flex items-center gap-2">
                   <Star className="w-4 h-4 text-amber-400" fill="currentColor" />
                   <span>۳ کار حیاتی امروز</span>
@@ -679,29 +676,16 @@ export function TodayView() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 rounded-xl bg-[var(--bg-input)] p-1 border border-[var(--border-hairline)]">
-                  {(
-                    [
-                      ['all', 'همه'],
-                      ['pending', 'باقی‌مانده'],
-                      ['completed', 'انجام‌شده']
-                    ] as const
-                  ).map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setStatusFilter(val)}
-                      className={cn(
-                        'px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors',
-                        statusFilter === val
-                          ? 'bg-indigo-500 text-white'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      )}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl<'all' | 'pending' | 'completed'>
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  ariaLabel="فیلتر وضعیت کارها"
+                  options={[
+                    { value: 'all', label: 'همه' },
+                    { value: 'pending', label: 'باقی‌مانده' },
+                    { value: 'completed', label: 'انجام‌شده' }
+                  ]}
+                />
               </div>
 
               {/* Daytime Tasks */}
@@ -747,7 +731,7 @@ export function TodayView() {
               {/* This Evening Split (Things 3 style) */}
               <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-hairline)]">
                 <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
-                  <Moon className="w-3.5 h-3.5 text-indigo-400" />
+                  <Moon className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
                   امشب ({toPersianDigits(eveningSplitTasks.length)})
                 </span>
                 {eveningSplitTasks.length === 0 ? (
@@ -801,7 +785,7 @@ export function TodayView() {
                         <button
                           type="button"
                           onClick={() => openEditTaskInspector(t.id)}
-                          className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 text-start cursor-pointer hover:text-indigo-300"
+                          className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 text-start cursor-pointer hover:text-[var(--accent-primary-ink)]"
                         >
                           {t.title}
                         </button>
@@ -829,7 +813,7 @@ export function TodayView() {
                       <button
                         type="button"
                         onClick={() => openEditTaskInspector(t.id)}
-                        className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 text-start cursor-pointer hover:text-indigo-300"
+                        className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 text-start cursor-pointer hover:text-[var(--accent-primary-ink)]"
                       >
                         {t.title}
                       </button>
@@ -895,7 +879,7 @@ export function TodayView() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-sky-400" />
+                    <CalendarClock className="w-4 h-4 text-[var(--accent-primary-ink)]" />
                     <span>تایم‌بلاکینگ ساعتی</span>
                   </h2>
                   <p className="text-[11px] text-[var(--text-muted)] mt-0.5">

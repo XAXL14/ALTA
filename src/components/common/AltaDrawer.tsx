@@ -25,7 +25,7 @@ export function AltaDrawer({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/65 animate-in" />
         <DialogPrimitive.Content
           className={cn(
             'fixed z-50 bento-elevated text-[var(--text-primary)] focus:outline-none overflow-y-auto',

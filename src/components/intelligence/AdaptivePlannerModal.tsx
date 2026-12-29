@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, CheckCircle2, Sparkles, Sunrise } from 'lucide-react';
+import { ArrowLeft, CalendarClock, CheckCircle2, Sunrise } from 'lucide-react';
 import { AltaDrawer } from '@/components/common/AltaDrawer';
 import { Button } from '@/components/ui/primitives';
 import { db } from '@/db/database';
@@ -116,7 +116,7 @@ export function AdaptivePlannerModal({
             </div>
           </div>
 
-          <div className="rounded-xl bg-violet-500/10 border border-violet-500/35 p-3">
+          <div className="rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary-border)] p-3">
             <div className="text-[11px] text-[var(--accent-primary-ink)]">بار کاری پیشنهادی (After)</div>
             <div className="text-lg font-extrabold tabular-nums text-emerald-400 mt-0.5">
               {formatMinutesPersian(proposal.afterMinutes)}
@@ -149,7 +149,7 @@ export function AdaptivePlannerModal({
                       'px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 inline-flex items-center gap-1',
                       ch.kind === 'defer_tomorrow'
                         ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                        : 'bg-violet-500/15 text-[var(--accent-primary-ink)] border border-violet-500/30'
+                        : 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-ink)] border border-[var(--accent-primary-border)]'
                     )}
                   >
                     {ch.kind === 'defer_tomorrow' ? (
@@ -185,7 +185,7 @@ export function AdaptivePlannerModal({
             انصراف (بدون تغییر)
           </Button>
           <Button variant="primary" onClick={() => void handleApply()} disabled={proposal.changes.length === 0}>
-            <Sparkles className="w-4 h-4" />
+            <CheckCircle2 className="w-4 h-4" />
             تایید و اعمال برنامه جدید
           </Button>
         </div>

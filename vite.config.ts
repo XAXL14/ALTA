@@ -85,16 +85,20 @@ export default defineConfig({
           ) {
             return 'vendor-charts';
           }
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/scheduler/')
+          ) {
             return 'vendor-react';
           }
           if (id.includes('node_modules/@dnd-kit') || id.includes('node_modules/motion')) {
             return 'vendor-interaction';
           }
           if (
-            id.includes('node_modules/dexie') ||
-            id.includes('node_modules/rrule') ||
-            id.includes('node_modules/date-fns-jalali')
+            id.includes('node_modules/dexie/') ||
+            id.includes('node_modules/rrule/') ||
+            id.includes('node_modules/date-fns-jalali/')
           ) {
             return 'vendor-data';
           }

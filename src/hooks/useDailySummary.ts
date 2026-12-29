@@ -63,7 +63,7 @@ export function useDailySummary(dateISO = getTodayISO(), prefetchedTasks?: Task[
     const focusProgressPct = Math.min(100, Math.round((focusMinutes / focusTargetMinutes) * 100));
 
     const habitsTotal = habits.length;
-    const habitsCompleted = habits.filter((h) => h.completedDates.includes(dateISO)).length;
+    const habitsCompleted = habits.filter((h) => (h.completedDates ?? []).includes(dateISO)).length;
     const habitsProgressPct = habitsTotal > 0 ? Math.round((habitsCompleted / habitsTotal) * 100) : 0;
 
     const inboxPending = scopedTasks.filter(

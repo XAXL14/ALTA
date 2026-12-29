@@ -59,7 +59,7 @@ export function calculateLongestStreak(completedDates: string[]): number {
 }
 
 export function getHabitStats(habit: Habit, referenceISO = getTodayISO()): HabitStats {
-  const dates = habit.completedDates;
+  const dates = Array.isArray(habit.completedDates) ? habit.completedDates : [];
   const set = new Set(dates);
   let last7Completed = 0;
   for (let i = 0; i < 7; i += 1) {
@@ -95,7 +95,7 @@ export function buildYearlyContributionGrid(
 
   for (const habit of habits) {
     if (habit.deletedAt) continue;
-    for (const d of habit.completedDates) {
+    for (const d of habit.completedDates ?? []) {
       increment(d, 1);
     }
   }
@@ -103,7 +103,7 @@ export function buildYearlyContributionGrid(
   for (const task of tasks) {
     if (task.deletedAt) continue;
     if (task.rrule) {
-      for (const [iso, done] of Object.entries(task.completions)) {
+      for (const [iso, done] of Object.entries(task.completions ?? {})) {
         if (done) increment(iso, 1);
       }
     } else if (task.completed && task.dateISO) {
@@ -172,12 +172,12 @@ export function computePeriodComparison(
 
   for (const h of habits) {
     if (h.deletedAt) continue;
-    for (const d of h.completedDates) bump(d);
+    for (const d of h.completedDates ?? []) bump(d);
   }
   for (const t of tasks) {
     if (t.deletedAt) continue;
     if (t.rrule) {
-      for (const [d, done] of Object.entries(t.completions)) {
+      for (const [d, done] of Object.entries(t.completions ?? {})) {
         if (done) bump(d);
       }
     } else if (t.completed && t.dateISO) {

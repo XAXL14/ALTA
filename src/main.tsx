@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import { AppErrorBoundary } from './components/ErrorBoundary';
 import { App } from './App';
 import { isTauri } from './utils/platform';
 import './index.css';
@@ -11,6 +12,8 @@ if (!isTauri()) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary scope="root">
+      <App />
+    </AppErrorBoundary>
   </StrictMode>
 );

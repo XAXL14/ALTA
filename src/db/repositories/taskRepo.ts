@@ -170,8 +170,8 @@ export const taskRepo = {
           if (!q) return true;
           return (
             t.title.toLowerCase().includes(q) ||
-            t.description.toLowerCase().includes(q) ||
-            t.tags.some((tg) => tg.toLowerCase().includes(q))
+            (t.description ?? '').toLowerCase().includes(q) ||
+            (t.tags ?? []).some((tg) => tg.toLowerCase().includes(q))
           );
         })
         .toArray();
@@ -192,8 +192,8 @@ export const taskRepo = {
           if (t.deletedAt) return false;
           return (
             t.title.toLowerCase().includes(q) ||
-            t.description.toLowerCase().includes(q) ||
-            t.tags.some((tg) => tg.toLowerCase().includes(q))
+            (t.description ?? '').toLowerCase().includes(q) ||
+            (t.tags ?? []).some((tg) => tg.toLowerCase().includes(q))
           );
         })
         .limit(limit)

@@ -58,7 +58,7 @@ function renderSafeMarkdownNodes(
       return (
         <blockquote
           key={idx}
-          className="my-2 ps-3 border-s-2 border-indigo-400 text-xs text-[var(--text-muted)] italic"
+          className="my-2 ps-3 border-s-2 border-[var(--accent-primary-ink)] text-xs text-[var(--text-muted)] italic"
         >
           {renderInlineTokens(trimmed.slice(2), taskMap, onOpenTask)}
         </blockquote>
@@ -67,7 +67,7 @@ function renderSafeMarkdownNodes(
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
       return (
         <div key={idx} className="flex items-start gap-2 text-sm text-[var(--text-secondary)] ps-2 my-0.5">
-          <span className="text-indigo-400 mt-1">•</span>
+          <span className="text-[var(--accent-primary-ink)] mt-1">•</span>
           <span>{renderInlineTokens(trimmed.slice(2), taskMap, onOpenTask)}</span>
         </div>
       );
@@ -106,7 +106,7 @@ function renderInlineTokens(
           key={`link-${start}`}
           type="button"
           onClick={() => onOpenTask(taskId)}
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 text-xs font-medium hover:bg-indigo-500/25 cursor-pointer"
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md bg-[var(--accent-primary-soft)] text-[var(--accent-primary-ink)] border border-[var(--accent-primary-border)] text-xs font-medium hover:brightness-110 cursor-pointer"
         >
           @{label}
         </button>
@@ -198,7 +198,7 @@ export function DailyNotesView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold flex items-center gap-2">
-            <NotebookPen className="w-5 h-5 text-indigo-400" />
+            <NotebookPen className="w-5 h-5 text-[var(--accent-primary-ink)]" />
             <span>یادداشت روزانه و آرشیو</span>
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">{formatJalaliFull(selectedDateISO)}</p>
@@ -271,7 +271,7 @@ export function DailyNotesView() {
                       className={cn(
                         'archive-card w-full rounded-xl border p-2.5 text-start flex flex-col gap-1 transition-colors cursor-pointer',
                         active
-                          ? 'border-indigo-500/45 bg-indigo-500/12'
+                          ? 'border-[var(--accent-primary-border)] bg-[var(--accent-primary-soft)]'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-input)] hover:bg-[var(--bg-hover)]'
                       )}
                     >
@@ -309,7 +309,7 @@ export function DailyNotesView() {
                   className={cn(
                     'w-8 h-8 rounded-lg border text-xs font-bold tabular-nums cursor-pointer transition-colors',
                     mood === m
-                      ? 'bg-indigo-500 border-indigo-400 text-white'
+                      ? 'bg-[var(--accent-primary)] border-[var(--accent-primary-border)] text-white'
                       : 'bg-[var(--bg-input)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   )}
                 >

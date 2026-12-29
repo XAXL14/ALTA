@@ -28,8 +28,9 @@ export function evaluateDeadlineRisks(params: {
     const daysLeft = diffDaysISO(todayISO, t.dateISO);
     if (daysLeft < 0 || daysLeft > horizonDays) continue;
 
-    const totalSubs = t.subtasks.length;
-    const doneSubs = t.subtasks.filter((s) => s.done).length;
+    const subs = t.subtasks ?? [];
+    const totalSubs = subs.length;
+    const doneSubs = subs.filter((s) => s.done).length;
     const ratioLeft = totalSubs > 0 ? Math.max(0.2, 1 - doneSubs / totalSubs) : 1;
     const remainingMinutes = Math.round(t.estimatedMinutes * ratioLeft);
 

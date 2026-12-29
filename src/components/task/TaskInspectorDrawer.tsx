@@ -4,10 +4,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Check,
+  ListTree,
   MapPin,
   Plus,
   Repeat,
-  Sparkles,
   Star,
   Trash2,
   X,
@@ -118,9 +118,9 @@ export function TaskInspectorDrawer() {
       setIsImportant(existingTask.isImportant);
       setIsTop3(existingTask.isTop3);
       setTimeOfDay(existingTask.timeOfDay);
-      setTags(existingTask.tags);
-      setLocationOrLink(existingTask.locationOrLink);
-      setSubtasks(existingTask.subtasks);
+      setTags(existingTask.tags ?? []);
+      setLocationOrLink(existingTask.locationOrLink ?? '');
+      setSubtasks(existingTask.subtasks ?? []);
       const summary = parseRRuleSummary(existingTask.rrule);
       setRecFreq(summary.freq);
       setRecDays(summary.byDays.length > 0 ? summary.byDays : ['SA']);
@@ -326,7 +326,7 @@ export function TaskInspectorDrawer() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeInspector}
-            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/65"
           />
 
           <motion.aside
@@ -510,7 +510,7 @@ export function TaskInspectorDrawer() {
                           if (!dateISO) setDateISO(getTodayISO());
                           handleStartChange(energyMatch.idealStart);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-violet-500/20 text-[var(--accent-primary-ink)] hover:bg-violet-500/30 font-semibold cursor-pointer tabular-nums"
+                        className="px-2 py-0.5 rounded-md bg-[var(--accent-primary-soft)] text-[var(--accent-primary-ink)] border border-[var(--accent-primary-border)] hover:brightness-110 font-semibold cursor-pointer tabular-nums"
                       >
                         تنظیم برای ساعت {toPersianDigits(energyMatch.idealStart)}
                       </button>
@@ -526,9 +526,9 @@ export function TaskInspectorDrawer() {
                   <button
                     type="button"
                     onClick={() => void handleSmartBreakdown()}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-500/15 border border-violet-500/30 text-[11px] font-semibold text-[var(--accent-primary-ink)] hover:bg-violet-500/25 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--accent-primary-soft)] border border-[var(--accent-primary-border)] text-[11px] font-semibold text-[var(--accent-primary-ink)] hover:brightness-110 cursor-pointer transition-colors"
                   >
-                    <Sparkles className="w-3 h-3" />
+                    <ListTree className="w-3 h-3" />
                     خرد کردن هوشمند کار
                   </button>
                 </div>
@@ -728,7 +728,7 @@ export function TaskInspectorDrawer() {
               <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/50 p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
-                    <Repeat className="w-3.5 h-3.5 text-indigo-400" />
+                    <Repeat className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
                     تکرار استاندارد (RFC 5545)
                   </span>
                   <select
@@ -764,7 +764,7 @@ export function TaskInspectorDrawer() {
                           className={cn(
                             'px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
                             active
-                              ? 'bg-indigo-500 border-indigo-400 text-white font-semibold'
+                              ? 'bg-[var(--accent-primary)] border-[var(--accent-primary-border)] text-white font-semibold'
                               : 'bg-[var(--bg-input)] border-[var(--border-hairline)] text-[var(--text-muted)]'
                           )}
                         >

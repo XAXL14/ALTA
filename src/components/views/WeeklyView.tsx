@@ -25,6 +25,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Calendar,
   CalendarX2,
   Check,
   ChevronLeft,
@@ -32,8 +33,7 @@ import {
   Clock,
   Inbox,
   Plus,
-  Repeat,
-  Sparkles
+  Repeat
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon, hexToRgba } from '@/components/common/CategoryBadge';
@@ -111,8 +111,8 @@ const SortableWeekTaskCard = memo(function SortableWeekTaskCard({
     data: { task, dateISO: dragPrefix === 'inbox' ? null : task.instanceDateISO }
   });
 
-  const rawCatColor = category?.color ?? '#8B5CF6';
-  const baseBg = surfaceTheme === 'dark' ? '#181818' : '#ffffff';
+  const rawCatColor = category?.color ?? '#60a5fa';
+  const baseBg = surfaceTheme === 'dark' ? '#12141A' : '#FFFFFF';
   const cardSurface = blendOnSurface(rawCatColor, baseBg, surfaceTheme === 'dark' ? 0.14 : 0.09);
   const catFg = ensureAccessibleColor(rawCatColor, cardSurface, 4.5);
 
@@ -149,7 +149,7 @@ const SortableWeekTaskCard = memo(function SortableWeekTaskCard({
             'mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer',
             task.completed
               ? 'bg-emerald-500 border-emerald-400 text-white'
-              : 'border-[var(--border-strong)] hover:border-violet-400'
+              : 'border-[var(--border-strong)] hover:border-[var(--accent-primary-ink)]'
           )}
           aria-label="تکمیل کار"
         >
@@ -232,7 +232,7 @@ const WeeklyDayColumn = memo(function WeeklyDayColumn({
         'rounded-2xl bento-card p-3 flex flex-col gap-2.5 min-h-[340px] min-w-[240px] lg:min-w-0 snap-start transition-colors',
         isToday && 'border-[var(--accent-primary)]/60 ring-1 ring-[var(--accent-primary)]/25',
         calInfo.isHolidayOrFriday && 'bg-rose-500/[0.04]',
-        isOver && 'bg-violet-500/12 border-violet-400/60 ring-1 ring-violet-400/35'
+        isOver && 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary-border)] ring-1 ring-[var(--accent-primary-ink)]/35'
       )}
     >
       <header className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
@@ -242,7 +242,7 @@ const WeeklyDayColumn = memo(function WeeklyDayColumn({
               {getWeekdayFull(dayISO)}
             </span>
             {isToday && (
-              <span className="px-1.5 py-0.5 rounded-md bg-violet-500/20 text-[var(--accent-primary-ink)] text-[10px] font-bold">
+              <span className="px-1.5 py-0.5 rounded-md bg-[var(--accent-primary-soft)] text-[var(--accent-primary-ink)] text-[10px] font-bold">
                 امروز
               </span>
             )}
@@ -254,7 +254,7 @@ const WeeklyDayColumn = memo(function WeeklyDayColumn({
                   calInfo.isOfficialHoliday ? 'text-[var(--status-danger)]' : 'text-[var(--status-warning)]'
                 )}
               >
-                <Sparkles className="w-3 h-3" />
+                <Calendar className="w-3 h-3" />
               </span>
             )}
           </div>

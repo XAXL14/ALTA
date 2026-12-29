@@ -125,7 +125,7 @@ export function DiagnosticsPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <section
@@ -135,7 +135,7 @@ export function DiagnosticsPanel({
       >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-violet-400" />
+            <Activity className="w-5 h-5 text-[var(--accent-primary-ink)]" />
             <div>
               <h2 className="text-base font-bold">پنل تشخیص عملکرد توسعه‌دهنده (Ctrl+Shift+D)</h2>
               <p className="text-xs text-[var(--text-muted)]">
@@ -256,7 +256,7 @@ export function DiagnosticsPanel({
                   <tbody>
                     {snap.renders.map((r) => (
                       <tr key={r.id} className="border-b border-[var(--border-hairline)]/50">
-                        <td className="py-1 font-medium text-indigo-300">{r.id}</td>
+                        <td className="py-1 font-medium text-[var(--accent-primary-ink)]">{r.id}</td>
                         <td>{r.count}</td>
                         <td>{r.lastActualMs.toFixed(1)}ms</td>
                         <td>{r.maxActualMs.toFixed(1)}ms</td>

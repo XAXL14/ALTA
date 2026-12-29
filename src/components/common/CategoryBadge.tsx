@@ -7,7 +7,7 @@ import {
   GraduationCap,
   Heart,
   Layers,
-  Sparkles,
+  Star,
   Wallet
 } from 'lucide-react';
 import { useUiStore } from '@/store/useUiStore';
@@ -25,7 +25,7 @@ const ICON_MAP: Record<CategoryIconName, React.ComponentType<{ className?: strin
   BookOpen,
   Briefcase,
   Heart,
-  Sparkles
+  Sparkles: Star
 };
 
 export function CategoryIcon({
@@ -62,7 +62,7 @@ export function CategoryBadge({
   const theme = useUiStore((s) => s.theme);
   if (!category) return null;
 
-  const baseBg = theme === 'dark' ? '#181818' : '#ffffff';
+  const baseBg = theme === 'dark' ? '#12141A' : '#FFFFFF';
   const pillSurface = blendOnSurface(category.color, baseBg, theme === 'dark' ? 0.16 : 0.12);
   const accessibleFg = ensureAccessibleColor(category.color, pillSurface, 4.5);
 

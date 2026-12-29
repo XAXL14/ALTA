@@ -158,7 +158,7 @@ export function parsePersianTaskText(
     chips.push({
       key: 'time',
       label: `${toPersianDigits(startTime)} تا ${toPersianDigits(endTime)}`,
-      color: '#a78bfa'
+      color: '#60a5fa'
     });
   }
 
@@ -168,19 +168,19 @@ export function parsePersianTaskText(
     rrule = buildRRuleString({ freq: 'DAILY' });
     working = working.replace(/(?:^|\s)هر\s*روز(?=\s|$)/g, ' ');
     if (!dateISO) dateISO = todayISO;
-    chips.push({ key: 'rec', label: 'هر روز', color: '#818cf8' });
+    chips.push({ key: 'rec', label: 'هر روز', color: '#38bdf8' });
   } else if (/(?:^|\s)هر\s*هفته(?=\s|$)/.test(working)) {
     const dayCode = PERSIAN_WEEKDAYS_SAT_START[getSatWeekIndex(targetRefISO)]?.rruleCode ?? 'SA';
     rrule = buildRRuleString({ freq: 'WEEKLY', byDays: [dayCode] });
     working = working.replace(/(?:^|\s)هر\s*هفته(?=\s|$)/g, ' ');
     if (!dateISO) dateISO = todayISO;
-    chips.push({ key: 'rec', label: 'هر هفته', color: '#818cf8' });
+    chips.push({ key: 'rec', label: 'هر هفته', color: '#38bdf8' });
   } else if (/(?:^|\s)هر\s*ماه(?=\s|$)/.test(working)) {
     const { jd } = getJalaliParts(targetRefISO);
     rrule = buildRRuleString({ freq: 'MONTHLY', monthDay: jd });
     working = working.replace(/(?:^|\s)هر\s*ماه(?=\s|$)/g, ' ');
     if (!dateISO) dateISO = todayISO;
-    chips.push({ key: 'rec', label: 'هر ماه', color: '#818cf8' });
+    chips.push({ key: 'rec', label: 'هر ماه', color: '#38bdf8' });
   }
 
   const title = working.replace(/\s+/g, ' ').trim() || original;

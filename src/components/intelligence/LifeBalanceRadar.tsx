@@ -1,4 +1,4 @@
-import { Compass, Sparkles } from 'lucide-react';
+import { Compass, TrendingUp } from 'lucide-react';
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -43,7 +43,7 @@ export function LifeBalanceRadar({ report }: { report: LifeBalanceReport }) {
             تحلیل توازن بین دسته‌های کاری، دانشگاهی، سلامت، مالی و تفریح
           </p>
         </div>
-        <span className="px-2.5 py-1 rounded-lg bg-violet-500/15 border border-violet-500/30 text-xs font-bold text-[var(--accent-primary-ink)] tabular-nums">
+        <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-primary-soft)] border border-[var(--accent-primary-border)] text-xs font-bold text-[var(--accent-primary-ink)] tabular-nums">
           شاخص تعادل: {toPersianDigits(report.balanceIndex)}٪
         </span>
       </div>
@@ -56,10 +56,10 @@ export function LifeBalanceRadar({ report }: { report: LifeBalanceReport }) {
         <div dir="ltr" className="w-full h-[270px]">
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={report.pillars} outerRadius="68%">
-              <PolarGrid stroke="rgba(255,255,255,0.12)" />
+              <PolarGrid stroke="var(--border-strong)" />
               <PolarAngleAxis
                 dataKey="subject"
-                tick={{ fill: '#d4d4d8', fontSize: 11 }}
+                tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
               />
               <PolarRadiusAxis
                 angle={30}
@@ -71,9 +71,9 @@ export function LifeBalanceRadar({ report }: { report: LifeBalanceReport }) {
               <Radar
                 name="توازن"
                 dataKey="score"
-                stroke="#8B5CF6"
-                fill="#8B5CF6"
-                fillOpacity={0.35}
+                stroke="#3B82F6"
+                fill="#3B82F6"
+                fillOpacity={0.28}
                 strokeWidth={2}
               />
             </RadarChart>
@@ -83,7 +83,7 @@ export function LifeBalanceRadar({ report }: { report: LifeBalanceReport }) {
 
       {report.weakestPillar && (
         <div className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] px-3 py-2 text-xs flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+          <TrendingUp className="w-4 h-4 text-[var(--status-warning)] shrink-0" />
           <span className="text-[var(--text-secondary)]">
             ضعیف‌ترین ستون فعلی: <strong className="text-[var(--text-primary)]">{report.weakestPillar.subject}</strong>{' '}
             ({toPersianDigits(report.weakestPillar.score)}٪) — اختصاص یک کار کوچک در این بخش تعادل هفته را بهبود می‌دهد.

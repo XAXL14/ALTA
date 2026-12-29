@@ -10,6 +10,7 @@ export type AmbientSoundMode =
   | 'forest_wind'
   | 'deep_drone';
 export type PerformanceMode = 'auto' | 'quality' | 'performance';
+export type AccentPreset = 'cobalt' | 'silver' | 'emerald';
 export type AppView =
   | 'today'
   | 'weekly'
@@ -151,6 +152,10 @@ export interface AppSettings {
   theme: 'dark' | 'light';
   density: 'comfortable' | 'compact';
   performanceMode?: PerformanceMode;
+  accentPreset?: AccentPreset;
+  surfaceEffectsEnabled?: boolean;
+  surfaceDepth?: number;
+  railCollapsed?: boolean;
   dailyCapacityHours: number;
   pomodoroWorkMinutes: number;
   pomodoroShortBreakMinutes: number;

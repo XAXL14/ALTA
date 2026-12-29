@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
 import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { cn } from '@/utils/cn';
@@ -210,15 +210,15 @@ export function JalaliDatePicker({
                 >
                   <span>{toPersianDigits(jd)}</span>
                   {info.events.length > 0 && (
-                    <Sparkles
+                    <span
                       aria-hidden="true"
                       className={cn(
-                        'w-2 h-2 absolute bottom-0.5',
+                        'w-1.5 h-1.5 rounded-full absolute bottom-1',
                         isSelected
-                          ? 'text-white'
+                          ? 'bg-white'
                           : info.isOfficialHoliday
-                            ? 'text-[var(--status-danger)]'
-                            : 'text-[var(--status-warning)]'
+                            ? 'bg-[var(--status-danger)]'
+                            : 'bg-[var(--status-warning)]'
                       )}
                     />
                   )}

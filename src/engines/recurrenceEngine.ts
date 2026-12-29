@@ -202,7 +202,7 @@ export function projectTaskForDate(task: Task, dateISO: string): ProjectedTask |
     };
   }
 
-  const override = task.overrides[dateISO];
+  const override = task.overrides?.[dateISO];
   if (override?.skipped) return null;
 
   return {
@@ -219,7 +219,7 @@ export function projectTaskForDate(task: Task, dateISO: string): ProjectedTask |
     isTop3: override?.isTop3 ?? false,
     timeOfDay: override?.timeOfDay ?? task.timeOfDay,
     order: override?.order ?? task.order,
-    completed: Boolean(task.completions[dateISO])
+    completed: Boolean(task.completions?.[dateISO])
   };
 }
 

@@ -44,7 +44,7 @@ const QUADRANTS: Array<{
     id: 'q2',
     title: 'مهم و غیرفوری',
     subtitle: 'برنامه‌ریزی و تمرکز عمیق',
-    accent: '#8B5CF6',
+    accent: '#3b82f6',
     isUrgent: false,
     isImportant: true
   },
@@ -82,7 +82,7 @@ function DraggableQuadTask({
     data: { task }
   });
 
-  const catColor = category?.color ?? '#8B5CF6';
+  const catColor = category?.color ?? '#60a5fa';
 
   return (
     <div
@@ -123,7 +123,7 @@ function DraggableQuadTask({
       <button
         type="button"
         onClick={() => onEdit(task.id)}
-        className="flex-1 text-xs font-semibold text-start truncate min-w-0 cursor-pointer hover:text-indigo-300"
+        className="flex-1 text-xs font-semibold text-start truncate min-w-0 cursor-pointer hover:text-[var(--accent-primary-ink)]"
       >
         {task.title}
       </button>
@@ -161,7 +161,7 @@ function QuadrantDropBox({
       data-quadrant={quadrant.id}
       className={cn(
         'rounded-2xl bento-card p-4 flex flex-col gap-3 min-h-[260px] transition-[background-color,box-shadow] min-w-0',
-        isOver && 'ring-2 ring-indigo-400/50 bg-indigo-500/10'
+        isOver && 'ring-2 ring-[var(--accent-primary-ink)]/50 bg-[var(--accent-primary-soft)]'
       )}
     >
       <header className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">

@@ -219,7 +219,7 @@ export function HabitsView() {
                           checked
                             ? 'text-zinc-950 font-bold shadow-sm'
                             : isToday
-                              ? 'border-indigo-400/60 bg-[var(--bg-input)] text-[var(--text-primary)]'
+                              ? 'border-[var(--accent-primary-ink)]/70 bg-[var(--bg-input)] text-[var(--text-primary)]'
                               : 'border-[var(--border-hairline)] bg-[var(--bg-input)] text-[var(--text-muted)] hover:border-[var(--border-strong)]'
                         )}
                       >

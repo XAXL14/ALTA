@@ -117,8 +117,8 @@ export function QuickInboxBar() {
 
   return (
     <form onSubmit={handleSubmit} className="flex-1 min-w-0 flex flex-col gap-1.5">
-      <div className="flex items-center gap-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-hairline)] px-3 h-10 focus-within:border-[var(--accent-primary)]/60 focus-within:ring-2 focus-within:ring-[var(--accent-primary)]/20 transition-[border-color,box-shadow] duration-150">
-        <Zap className="w-4 h-4 text-sky-400 shrink-0" />
+      <div className="flex items-center gap-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-hairline)] px-3 h-9 focus-within:border-[var(--accent-primary-ink)]/65 focus-within:ring-2 focus-within:ring-[var(--accent-primary-soft)] transition-[border-color,box-shadow] duration-150">
+        <Zap className="w-3.5 h-3.5 text-[var(--accent-primary-ink)] shrink-0" />
         <input
           ref={inputRef}
           id="quick-inbox-input"

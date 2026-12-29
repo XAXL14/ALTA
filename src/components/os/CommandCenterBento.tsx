@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Calendar,
   Eye,
   EyeOff,
   Flame,
@@ -12,13 +13,13 @@ import {
   Play,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   Sunrise,
   Timer
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { PixelYearMap } from '@/components/os/PixelYearMap';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Button } from '@/components/ui/primitives';
 import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { useDailySummary } from '@/hooks/useDailySummary';
@@ -223,36 +224,23 @@ export function CommandCenterBento({
             ) : circadian.phase === 'day' ? (
               <Sun className="w-3 h-3 text-sky-400" />
             ) : (
-              <Moon className="w-3 h-3 text-violet-400" />
+              <Moon className="w-3 h-3 text-[var(--accent-primary-ink)]" />
             )}
             <span>{circadian.label}</span>
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="flex items-center rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-0.5">
-            {(
-              [
-                ['minimal', 'مینیمال'],
-                ['balanced', 'متعادل'],
-                ['advanced', 'پیشرفته']
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => applyPreset(id)}
-                className={cn(
-                  'px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors',
-                  layout.preset === id
-                    ? 'bg-[var(--accent-primary)] text-white font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl<BentoPreset>
+            value={layout.preset}
+            onChange={applyPreset}
+            ariaLabel="چیدمان مرکز فرمان"
+            options={[
+              { value: 'minimal', label: 'مینیمال' },
+              { value: 'balanced', label: 'متعادل' },
+              { value: 'advanced', label: 'پیشرفته' }
+            ]}
+          />
 
           <Button
             size="sm"
@@ -341,13 +329,13 @@ export function CommandCenterBento({
               >
                 <ProgressRing
                   valuePct={summary.taskProgressPct}
-                  color="#8B5CF6"
+                  color="var(--accent-primary-ink)"
                   label="کارهای روز"
                   valueText={`${toPersianDigits(summary.completedTasks)} از ${toPersianDigits(summary.totalTasks)}`}
                 />
                 <ProgressRing
                   valuePct={summary.focusProgressPct}
-                  color="#3B82F6"
+                  color="#38BDF8"
                   label="تمرکز عمیق"
                   valueText={`${toPersianDigits(summary.focusMinutes)} دقیقه`}
                 />
@@ -382,7 +370,7 @@ export function CommandCenterBento({
                             : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                         )}
                       >
-                        <Sparkles className="w-3 h-3 shrink-0" />
+                        <Calendar className="w-3 h-3 shrink-0" />
                         <span className="truncate max-w-[140px]">{calInfo.events[0].title}</span>
                       </span>
                     )}

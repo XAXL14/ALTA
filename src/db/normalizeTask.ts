@@ -13,9 +13,18 @@ export function deriveTaskBucket(task: Pick<Task, 'rrule' | 'dateISO' | 'deleted
 }
 
 export function withTaskDerivedFields(task: Task): Task {
-  return {
+  const normalized: Task = {
     ...task,
-    status: deriveTaskStatus(task),
-    bucket: deriveTaskBucket(task)
+    description: typeof task.description === 'string' ? task.description : '',
+    subtasks: Array.isArray(task.subtasks) ? task.subtasks : [],
+    tags: Array.isArray(task.tags) ? task.tags : [],
+    completions: task.completions && typeof task.completions === 'object' ? task.completions : {},
+    overrides: task.overrides && typeof task.overrides === 'object' ? task.overrides : {},
+    deletedAt: task.deletedAt ?? null
+  };
+  return {
+    ...normalized,
+    status: deriveTaskStatus(normalized),
+    bucket: deriveTaskBucket(normalized)
   };
 }

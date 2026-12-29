@@ -1,10 +1,8 @@
 import { db } from '@/db/database';
-import { withTaskDerivedFields } from '@/db/normalizeTask';
+import { applySanitizedImport, sanitizeBackupPayload } from '@/db/importSanitizer';
 import type { AppSettings, PlannerBackupPayload } from '@/types/models';
 import { formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
-
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const settingsRepo = {
   async get(): Promise<AppSettings> {
@@ -12,6 +10,10 @@ export const settingsRepo = {
     if (existing) {
       return {
         performanceMode: 'auto',
+        accentPreset: 'cobalt',
+        surfaceEffectsEnabled: true,
+        surfaceDepth: 35,
+        railCollapsed: false,
         ...existing
       };
     }
@@ -20,6 +22,10 @@ export const settingsRepo = {
       theme: 'dark',
       density: 'comfortable',
       performanceMode: 'auto',
+      accentPreset: 'cobalt',
+      surfaceEffectsEnabled: true,
+      surfaceDepth: 35,
+      railCollapsed: false,
       dailyCapacityHours: 7,
       pomodoroWorkMinutes: 25,
       pomodoroShortBreakMinutes: 5,
@@ -75,68 +81,10 @@ export const exportImportRepo = {
     return JSON.stringify(payload, null, 2);
   },
 
-  async importJSON(rawText: string): Promise<void> {
-    const parsed: unknown = JSON.parse(rawText);
-    if (!parsed || typeof parsed !== 'object') {
-      throw new Error('ساختار فایل JSON معتبر نیست.');
-    }
-
-    const data = parsed as Partial<PlannerBackupPayload>;
-    if (!Array.isArray(data.categories) || !Array.isArray(data.tasks) || !Array.isArray(data.habits)) {
-      throw new Error('فایل JSON فاقد جدول‌های اصلی دسته‌بندی، کارها یا عادت‌ها است.');
-    }
-
-    for (const task of data.tasks) {
-      if (typeof task.id !== 'string' || typeof task.title !== 'string') {
-        throw new Error('فرمت یکی از رکوردهای کارها معتبر نیست.');
-      }
-      if (task.dateISO !== null && task.dateISO !== undefined && !ISO_DATE_RE.test(task.dateISO)) {
-        throw new Error('تاریخ کارها باید با فرمت استاندارد YYYY-MM-DD باشد.');
-      }
-    }
-
-    for (const habit of data.habits) {
-      if (typeof habit.id !== 'string' || !Array.isArray(habit.completedDates)) {
-        throw new Error('فرمت یکی از رکوردهای عادت‌ها معتبر نیست.');
-      }
-      if ('streak' in (habit as unknown as Record<string, unknown>)) {
-        delete (habit as unknown as Record<string, unknown>).streak;
-      }
-    }
-
-    await db.transaction(
-      'rw',
-      [
-        db.categories,
-        db.projects,
-        db.tasks,
-        db.habits,
-        db.dailyNotes,
-        db.pomodoroLogs,
-        db.smartFilters,
-        db.settings
-      ],
-      async () => {
-        await Promise.all([
-          db.categories.clear(),
-          db.projects.clear(),
-          db.tasks.clear(),
-          db.habits.clear(),
-          db.dailyNotes.clear(),
-          db.pomodoroLogs.clear(),
-          db.smartFilters.clear()
-        ]);
-
-        if (data.categories?.length) await db.categories.bulkPut(data.categories);
-        if (data.projects?.length) await db.projects.bulkPut(data.projects);
-        if (data.tasks?.length) await db.tasks.bulkPut(data.tasks.map(withTaskDerivedFields));
-        if (data.habits?.length) await db.habits.bulkPut(data.habits);
-        if (data.dailyNotes?.length) await db.dailyNotes.bulkPut(data.dailyNotes);
-        if (data.pomodoroLogs?.length) await db.pomodoroLogs.bulkPut(data.pomodoroLogs);
-        if (data.smartFilters?.length) await db.smartFilters.bulkPut(data.smartFilters);
-        if (data.settings) await db.settings.put({ performanceMode: 'auto', ...data.settings, id: 'singleton' });
-      }
-    );
+  async importJSON(rawText: string, mode: 'merge' | 'replace' = 'replace'): Promise<void> {
+    const existingCategories = mode === 'merge' ? await db.categories.toArray() : [];
+    const sanitized = sanitizeBackupPayload(rawText, { existingCategories });
+    await applySanitizedImport(sanitized, mode, { createSafetyBackup: false });
   },
 
   async exportMarkdownSummary(dateISO = getTodayISO()): Promise<string> {

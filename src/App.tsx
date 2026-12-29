@@ -2,6 +2,7 @@ import { lazy, Profiler, Suspense, useEffect, useState } from 'react';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import { MotionConfig } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
+import { AppErrorBoundary } from '@/components/ErrorBoundary';
 import { CommandPalette } from '@/components/common/CommandPalette';
 import { AppShell } from '@/components/layout/AppShell';
 import { TaskInspectorDrawer } from '@/components/task/TaskInspectorDrawer';
@@ -102,9 +103,8 @@ export function App() {
   const {
     activeView,
     setActiveView,
-    setTheme,
-    setDensity,
-    setPerformanceMode,
+    toggleSidebar,
+    applySettingsAppearance,
     resolvedPerformanceMode,
     reportLowFps,
     commandPaletteOpen,
@@ -117,9 +117,8 @@ export function App() {
     useShallow((s) => ({
       activeView: s.activeView,
       setActiveView: s.setActiveView,
-      setTheme: s.setTheme,
-      setDensity: s.setDensity,
-      setPerformanceMode: s.setPerformanceMode,
+      toggleSidebar: s.toggleSidebar,
+      applySettingsAppearance: s.applySettingsAppearance,
       resolvedPerformanceMode: s.resolvedPerformanceMode,
       reportLowFps: s.reportLowFps,
       commandPaletteOpen: s.commandPaletteOpen,
@@ -158,9 +157,7 @@ export function App() {
         const settings = await settingsRepo.get();
         if (cancelled) return;
 
-        setTheme(settings.theme);
-        setDensity(settings.density);
-        setPerformanceMode(settings.performanceMode ?? 'auto');
+        applySettingsAppearance(settings);
         syncPomodoroSettings({
           work: settings.pomodoroWorkMinutes,
           shortBreak: settings.pomodoroShortBreakMinutes,
@@ -197,7 +194,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [pushToast, setDensity, setPerformanceMode, setTheme, syncPomodoroSettings]);
+  }, [applySettingsAppearance, pushToast, syncPomodoroSettings]);
 
   // Lightweight circadian cadence (updates every 20 minutes)
   useEffect(() => {
@@ -236,6 +233,13 @@ export function App() {
       if (mod && e.shiftKey && (e.key.toLowerCase() === 'd' || e.code === 'KeyD')) {
         e.preventDefault();
         setDiagnosticsOpen((prev) => !prev);
+        return;
+      }
+
+      if (mod && (e.key === '\\' || e.code === 'Backslash')) {
+        e.preventDefault();
+        const nextCollapsed = toggleSidebar();
+        void settingsRepo.update({ railCollapsed: nextCollapsed });
         return;
       }
 
@@ -291,12 +295,13 @@ export function App() {
     redo,
     setActiveView,
     setCommandPaletteOpen,
+    toggleSidebar,
     undo
   ]);
 
   if (!ready) {
     return (
-      <div className="min-h-screen bg-[#000000] text-[#fafafa] flex items-center justify-center text-sm tracking-wide">
+      <div className="min-h-screen bg-[#0B0C10] text-[#F5F7FA] flex items-center justify-center text-sm tracking-wide">
         ALTA — در حال آماده‌سازی...
       </div>
     );
@@ -308,16 +313,18 @@ export function App() {
         <TooltipProvider delayDuration={250}>
           <Profiler id={`view:${activeView}`} onRender={diagnostics.recordRender}>
             <AppShell onOpenShortcuts={() => setShortcutsOpen(true)}>
-              <Suspense fallback={<ViewFallbackSkeleton />}>
-                {activeView === 'today' && <TodayView />}
-                {activeView === 'weekly' && <WeeklyView />}
-                {activeView === 'monthly' && <MonthlyView />}
-                {activeView === 'eisenhower' && <EisenhowerView />}
-                {activeView === 'zen' && <ZenFocusView />}
-                {activeView === 'habits' && <HabitsView />}
-                {activeView === 'notes' && <DailyNotesView />}
-                {activeView === 'analytics' && <AnalyticsView />}
-              </Suspense>
+              <AppErrorBoundary scope="view" resetKey={activeView}>
+                <Suspense fallback={<ViewFallbackSkeleton />}>
+                  {activeView === 'today' && <TodayView />}
+                  {activeView === 'weekly' && <WeeklyView />}
+                  {activeView === 'monthly' && <MonthlyView />}
+                  {activeView === 'eisenhower' && <EisenhowerView />}
+                  {activeView === 'zen' && <ZenFocusView />}
+                  {activeView === 'habits' && <HabitsView />}
+                  {activeView === 'notes' && <DailyNotesView />}
+                  {activeView === 'analytics' && <AnalyticsView />}
+                </Suspense>
+              </AppErrorBoundary>
             </AppShell>
           </Profiler>
 

@@ -1,4 +1,4 @@
-import { Bell, Calendar, CheckCheck, CheckCircle2, Info, Sparkles, Trash2, AlertTriangle } from 'lucide-react';
+import { Bell, Calendar, CheckCheck, CheckCircle2, Info, Trash2, AlertTriangle } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
 import { useNotificationStore, type NotificationItem } from '@/store/useNotificationStore';
@@ -9,7 +9,7 @@ function getIcon(kind: NotificationItem['kind']) {
   if (kind === 'warning') return <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />;
   if (kind === 'success') return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
   if (kind === 'holiday') return <Calendar className="w-3.5 h-3.5 text-rose-400 shrink-0" />;
-  return <Info className="w-3.5 h-3.5 text-violet-400 shrink-0" />;
+  return <Info className="w-3.5 h-3.5 text-[var(--accent-primary-ink)] shrink-0" />;
 }
 
 export function NotificationCenter() {
@@ -48,7 +48,7 @@ export function NotificationCenter() {
       <PopoverContent className="w-80 sm:w-96 p-3" align="end">
         <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-[var(--accent-primary-ink)]" />
+            <Bell className="w-4 h-4 text-[var(--accent-primary-ink)]" />
             <span className="text-xs font-bold">مرکز اعلان‌های ALTA</span>
           </div>
           {items.length > 0 && (
@@ -84,7 +84,7 @@ export function NotificationCenter() {
                 key={item.id}
                 className={cn(
                   'rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-input)] p-2.5 flex items-start gap-2',
-                  !item.read && 'border-[var(--accent-primary)]/40 bg-violet-500/8'
+                  !item.read && 'border-[var(--accent-primary-border)] bg-[var(--accent-primary-soft)]'
                 )}
               >
                 <div className="mt-0.5">{getIcon(item.kind)}</div>

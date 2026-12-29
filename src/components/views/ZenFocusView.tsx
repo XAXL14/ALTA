@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { CategoryBadge } from '@/components/common/CategoryBadge';
-import { Button, Input } from '@/components/ui/primitives';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Button, Input, PrecisionSlider } from '@/components/ui/primitives';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
 import { useTasksForDateAndInbox } from '@/hooks/useScopedTasks';
@@ -95,7 +96,7 @@ export function ZenFocusView() {
 
   const toggleSubtask = async (subId: string) => {
     if (!linkedTask) return;
-    const nextSubs = linkedTask.subtasks.map((s) => (s.id === subId ? { ...s, done: !s.done } : s));
+    const nextSubs = (linkedTask.subtasks ?? []).map((s) => (s.id === subId ? { ...s, done: !s.done } : s));
     const res = await taskRepo.update(linkedTask.id, { subtasks: nextSubs });
     if (res) recordTaskMutation('زیرکار به‌روزرسانی شد', res, false);
   };
@@ -137,18 +138,16 @@ export function ZenFocusView() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl bento-card px-3 py-1.5">
-            <Volume2 className="w-3.5 h-3.5 text-[var(--accent-cyan)] shrink-0" />
-            <input
-              type="range"
-              aria-label="شدت صدای محیط"
+          <div className="flex items-center gap-2 rounded-xl bento-card px-3 py-1.5 w-44">
+            <Volume2 className="w-3.5 h-3.5 text-[var(--accent-primary-ink)] shrink-0" />
+            <PrecisionSlider
+              ariaLabel="شدت صدای محیط"
               min={0}
               max={100}
               value={Math.round(pomoVolume * 100)}
-              onChange={(e) => setPomoVolume(Number(e.target.value) / 100)}
-              className="w-20 accent-[var(--accent-primary)] cursor-pointer"
+              onChange={(val) => setPomoVolume(val / 100)}
             />
-            <span className="text-[11px] tabular-nums text-[var(--text-muted)] w-8 text-end">
+            <span className="text-[11px] tabular-nums text-[var(--text-muted)] w-8 text-end shrink-0">
               {toPersianDigits(Math.round(pomoVolume * 100))}٪
             </span>
           </div>
@@ -157,36 +156,18 @@ export function ZenFocusView() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center flex-1">
         {/* Pomodoro Ring Card */}
-        <section className="lg:col-span-7 rounded-3xl bento-card p-6 sm:p-8 flex flex-col items-center gap-5 relative overflow-hidden">
-          <div
-            className="pointer-events-none absolute -top-28 w-72 h-72 rounded-full opacity-20 blur-3xl"
-            style={{ background: 'radial-gradient(circle, #38bdf8, transparent 70%)' }}
-          />
-
+        <section className="lg:col-span-7 rounded-3xl bento-card p-6 sm:p-8 flex flex-col items-center gap-5">
           {/* Mode Tabs */}
-          <div className="grid grid-cols-3 gap-1.5 w-full max-w-sm rounded-xl bg-[var(--bg-input)] p-1 border border-[var(--border-hairline)]">
-            {(
-              [
-                ['work', 'تمرکز عمیق'],
-                ['shortBreak', 'استراحت کوتاه'],
-                ['longBreak', 'استراحت بلند']
-              ] as Array<[PomodoroMode, string]>
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setPomoMode(mode)}
-                className={cn(
-                  'py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                  pomoMode === mode
-                    ? 'bg-indigo-500 text-white'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl<PomodoroMode>
+            value={pomoMode}
+            onChange={setPomoMode}
+            ariaLabel="حالت زمان‌سنج پومودورو"
+            options={[
+              { value: 'work', label: 'تمرکز عمیق' },
+              { value: 'shortBreak', label: 'استراحت کوتاه' },
+              { value: 'longBreak', label: 'استراحت بلند' }
+            ]}
+          />
 
           {/* SVG Progress Ring */}
           <div className="relative w-64 h-64 flex items-center justify-center">
@@ -197,26 +178,20 @@ export function ZenFocusView() {
                 r={radius}
                 fill="none"
                 stroke="var(--border-hairline)"
-                strokeWidth="10"
+                strokeWidth="9"
               />
               <circle
                 cx="130"
                 cy="130"
                 r={radius}
                 fill="none"
-                stroke="url(#zenGrad)"
-                strokeWidth="10"
+                stroke="var(--accent-primary-ink)"
+                strokeWidth="9"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={dashOffset}
                 className="transition-[stroke-dashoffset] duration-300"
               />
-              <defs>
-                <linearGradient id="zenGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#8B5CF6" />
-                  <stop offset="100%" stopColor="#3B82F6" />
-                </linearGradient>
-              </defs>
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
               <span className="text-5xl font-extrabold tabular-nums tracking-tight">
@@ -302,10 +277,10 @@ export function ZenFocusView() {
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">{linkedTask.description}</p>
               )}
 
-              {linkedTask.subtasks.length > 0 && (
+              {(linkedTask.subtasks ?? []).length > 0 && (
                 <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-hairline)]">
                   <span className="text-[11px] font-semibold text-[var(--text-muted)]">چک‌لیست گام‌ها</span>
-                  {linkedTask.subtasks.map((sub) => (
+                  {(linkedTask.subtasks ?? []).map((sub) => (
                     <button
                       key={sub.id}
                       type="button"

@@ -100,7 +100,7 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[14vh] px-4"
+      className="fixed inset-0 z-50 bg-black/65 flex items-start justify-center pt-[14vh] px-4"
       onClick={() => setOpen(false)}
     >
       <div
@@ -133,9 +133,9 @@ export function CommandPalette() {
                   setOpen(false);
                   openNewTaskInspector();
                 }}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20 aria-selected:text-indigo-200"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
               >
-                <Plus className="w-4 h-4 text-indigo-400" />
+                <Plus className="w-4 h-4 text-[var(--accent-primary-ink)]" />
                 <span>افزودن کار جدید</span>
               </Command.Item>
               <Command.Item
@@ -143,7 +143,7 @@ export function CommandPalette() {
                   setOpen(false);
                   setMorningPlanOpen(true);
                 }}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
               >
                 <Sunrise className="w-4 h-4 text-amber-400" />
                 <span>آیین برنامه‌ریزی صبحگاهی</span>
@@ -153,7 +153,7 @@ export function CommandPalette() {
                   setOpen(false);
                   setShutdownOpen(true);
                 }}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
               >
                 <Moon className="w-4 h-4 text-sky-400" />
                 <span>بستن روز و جمع‌بندی شبانه</span>
@@ -162,9 +162,9 @@ export function CommandPalette() {
                 onSelect={() => {
                   void toggleTheme();
                 }}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
               >
-                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-[var(--accent-primary-ink)]" />}
                 <span>تغییر به تم {theme === 'dark' ? 'روشن' : 'تاریک'}</span>
               </Command.Item>
               <Command.Item
@@ -172,7 +172,7 @@ export function CommandPalette() {
                   setOpen(false);
                   setSettingsOpen(true);
                 }}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
               >
                 <Settings className="w-4 h-4 text-[var(--text-muted)]" />
                 <span>تنظیمات و پشتیبان‌گیری JSON</span>
@@ -189,9 +189,9 @@ export function CommandPalette() {
                       setActiveView(item.view);
                       setOpen(false);
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
                   >
-                    <Icon className="w-4 h-4 text-indigo-400" />
+                    <Icon className="w-4 h-4 text-[var(--accent-primary-ink)]" />
                     <span>{item.label}</span>
                   </Command.Item>
                 );
@@ -202,12 +202,12 @@ export function CommandPalette() {
               {tasks.slice(0, 20).map((t) => (
                 <Command.Item
                   key={t.id}
-                  value={`${t.title} ${t.tags.join(' ')}`}
+                  value={`${t.title} ${(t.tags ?? []).join(' ')}`}
                   onSelect={() => {
                     setOpen(false);
                     openEditTaskInspector(t.id);
                   }}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-indigo-500/20"
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <CheckCircle2
@@ -233,7 +233,7 @@ export function CommandPalette() {
                       setActiveView('notes');
                       setOpen(false);
                     }}
-                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-violet-500/20"
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-[var(--text-primary)] cursor-pointer aria-selected:bg-[var(--accent-primary-soft)]"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <NotebookPen className="w-4 h-4 text-[var(--accent-primary-ink)] shrink-0" />

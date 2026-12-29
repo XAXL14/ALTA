@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, Clock, Plus, Sparkles } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Plus } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { CategoryIcon, hexToRgba } from '@/components/common/CategoryBadge';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@/components/ui/primitives';
@@ -34,9 +34,9 @@ function CalendarLabelPill({
   category: Category | undefined;
   onClick: () => void;
 }) {
-  const catColor = category?.color ?? '#8B5CF6';
+  const catColor = category?.color ?? '#60a5fa';
   const pillBg = hexToRgba(catColor, 0.16);
-  const fgColor = ensureAccessibleColor(catColor, blendOnSurface(catColor, '#181818', 0.16), 4.5);
+  const fgColor = ensureAccessibleColor(catColor, blendOnSurface(catColor, '#12141A', 0.16), 4.5);
   return (
     <button
       type="button"
@@ -178,7 +178,7 @@ export function MonthlyView() {
           className={cn(
             'px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
             visibleCats.length === 0
-              ? 'bg-indigo-500 border-indigo-400 text-white font-semibold'
+              ? 'bg-[var(--accent-primary)] border-[var(--accent-primary-border)] text-white font-semibold'
               : 'bento-card text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           )}
         >
@@ -257,7 +257,7 @@ export function MonthlyView() {
                 className={cn(
                   'min-h-[78px] sm:min-h-[122px] rounded-xl border p-1 sm:p-2 flex flex-col gap-1 cursor-pointer transition-[border-color,background-color] min-w-0',
                   isToday
-                    ? 'border-[var(--accent-primary)]/70 bg-violet-500/12 ring-1 ring-violet-500/25'
+                    ? 'border-[var(--accent-primary-ink)]/70 bg-[var(--accent-primary-soft)] ring-1 ring-[var(--accent-primary-border)]'
                     : calInfo.isHolidayOrFriday
                       ? 'border-[var(--border-hairline)] bg-rose-500/[0.04] hover:border-rose-400/45'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-input)]/60 hover:border-[var(--border-strong)]'
@@ -276,7 +276,7 @@ export function MonthlyView() {
                   >
                     {toPersianDigits(jd)}
                     {calInfo.events.length > 0 && (
-                      <Sparkles
+                      <Calendar
                         aria-hidden="true"
                         className={cn(
                           'w-2.5 h-2.5',
@@ -286,7 +286,7 @@ export function MonthlyView() {
                     )}
                   </span>
                   {isToday && (
-                    <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-violet-500/25 text-[var(--accent-primary-ink)] text-[10px] font-bold">
+                    <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[var(--accent-primary-soft)] text-[var(--accent-primary-ink)] text-[10px] font-bold">
                       امروز
                     </span>
                   )}
@@ -320,7 +320,7 @@ export function MonthlyView() {
                     <span
                       key={`dot-${cellISO}-${t.id}`}
                       className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: catMap.get(t.categoryId)?.color ?? '#8B5CF6' }}
+                      style={{ backgroundColor: catMap.get(t.categoryId)?.color ?? '#60a5fa' }}
                     />
                   ))}
                 </div>
@@ -332,7 +332,7 @@ export function MonthlyView() {
                       <button
                         type="button"
                         onClick={(e) => e.stopPropagation()}
-                        className="mt-auto text-[10px] font-semibold text-indigo-300 hover:underline text-start cursor-pointer truncate tabular-nums"
+                        className="mt-auto text-[10px] font-semibold text-[var(--accent-primary-ink)] hover:underline text-start cursor-pointer truncate tabular-nums"
                       >
                         <span className="sm:hidden">+{toPersianDigits(overflowCount)}</span>
                         <span className="hidden sm:inline">+{toPersianDigits(overflowCount)} مورد دیگر</span>
@@ -361,9 +361,9 @@ export function MonthlyView() {
                                 type="button"
                                 onClick={() => openEditTaskInspector(t.masterId)}
                                 style={{
-                                  backgroundColor: hexToRgba(cat?.color ?? '#8B5CF6', 0.14),
+                                  backgroundColor: hexToRgba(cat?.color ?? '#60a5fa', 0.14),
                                   borderInlineStartWidth: '3px',
-                                  borderInlineStartColor: cat?.color ?? '#8B5CF6'
+                                  borderInlineStartColor: cat?.color ?? '#60a5fa'
                                 }}
                                 className="rounded-lg p-2 text-start flex items-center justify-between gap-2 cursor-pointer"
                               >

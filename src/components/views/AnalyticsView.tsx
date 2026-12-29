@@ -58,7 +58,7 @@ function GlassRTLTooltip({
         {payload.map((entry, idx) => (
           <div key={idx} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color ?? '#8B5CF6' }} />
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color ?? '#3B82F6' }} />
               {entry.name}
             </span>
             <span className="font-bold text-[var(--text-primary)] tabular-nums">
@@ -180,51 +180,102 @@ export function AnalyticsView() {
         </div>
       </div>
 
-      {/* 4 Bento KPI Cards */}
+      {/* 4 Bento KPI Cards with Precision Gauge & Sparkline */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <article className="rounded-2xl bento-card p-4 flex flex-col gap-1.5 relative overflow-hidden">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>نرخ تکمیل هفتگی</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <article className="rounded-2xl bento-card p-4 flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
+              <span className="truncate">نرخ تکمیل هفتگی</span>
+            </div>
+            <strong className="text-2xl font-extrabold text-[var(--status-success)] tabular-nums">
+              {toPersianDigits(completionRate)}٪
+            </strong>
+            <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
+              {toPersianDigits(completed7)} از {toPersianDigits(planned7)} کار
+            </span>
           </div>
-          <strong className="text-2xl font-extrabold text-emerald-400 tabular-nums">
-            {toPersianDigits(completionRate)}٪
-          </strong>
-          <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
-            {toPersianDigits(completed7)} از {toPersianDigits(planned7)} کار
-          </span>
+          <svg viewBox="0 0 44 44" className="w-11 h-11 -rotate-90 shrink-0" aria-hidden="true">
+            <circle cx="22" cy="22" r="17" fill="none" stroke="var(--border-hairline)" strokeWidth="4" />
+            <circle
+              cx="22"
+              cy="22"
+              r="17"
+              fill="none"
+              stroke="var(--status-success)"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * 17}
+              strokeDashoffset={2 * Math.PI * 17 * (1 - Math.min(100, Math.max(0, completionRate)) / 100)}
+            />
+          </svg>
         </article>
 
-        <article className="rounded-2xl bento-card p-4 flex flex-col gap-1.5">
+        <article className="rounded-2xl bento-card p-4 flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span>ساعات تمرکز عمیق</span>
-            <Clock className="w-4 h-4 text-sky-400" />
+            <Clock className="w-3.5 h-3.5 text-sky-400" />
           </div>
-          <strong className="text-2xl font-extrabold text-sky-400 tabular-nums">
-            {formatMinutesPersian(totalFocusMinutes7)}
-          </strong>
+          <div className="flex items-end justify-between gap-2">
+            <strong className="text-2xl font-extrabold text-sky-400 tabular-nums">
+              {formatMinutesPersian(totalFocusMinutes7)}
+            </strong>
+            <svg viewBox="0 0 64 22" className="w-16 h-6 shrink-0" aria-hidden="true">
+              <defs>
+                <linearGradient id="kpiFocusGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M2,18 L14,13 L26,15 L38,7 L50,10 L62,3 L62,21 L2,21 Z"
+                fill="url(#kpiFocusGrad)"
+              />
+              <polyline
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points="2,18 14,13 26,15 38,7 50,10 62,3"
+              />
+            </svg>
+          </div>
           <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
             ثبت‌شده در ۷ روز گذشته
           </span>
         </article>
 
-        <article className="rounded-2xl bento-card p-4 flex flex-col gap-1.5">
+        <article className="rounded-2xl bento-card p-4 flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span>استریک عادت‌ها</span>
-            <Flame className="w-4 h-4 text-amber-400" />
+            <Flame className="w-3.5 h-3.5 text-[var(--status-warning)]" />
           </div>
-          <strong className="text-2xl font-extrabold text-amber-400 tabular-nums">
-            {toPersianDigits(bestStreak)} روز
-          </strong>
+          <div className="flex items-center justify-between gap-2">
+            <strong className="text-2xl font-extrabold text-[var(--status-warning)] tabular-nums">
+              {toPersianDigits(bestStreak)} روز
+            </strong>
+            <span
+              className={cn(
+                'px-2 py-0.5 rounded-md text-[10px] font-semibold tabular-nums border',
+                periodComparison.deltaPct >= 0
+                  ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/25'
+                  : 'bg-rose-500/12 text-rose-400 border-rose-500/25'
+              )}
+            >
+              {periodComparison.deltaPct >= 0 ? '+' : ''}
+              {toPersianDigits(periodComparison.deltaPct)}٪
+            </span>
+          </div>
           <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
             {toPersianDigits(activeHabitCount)} عادت فعال در جریان
           </span>
         </article>
 
-        <article className="rounded-2xl bento-card p-4 flex flex-col gap-1.5">
+        <article className="rounded-2xl bento-card p-4 flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span>دسته پیشتاز</span>
-            <Award className="w-4 h-4 text-indigo-400" />
+            <Award className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
           </div>
           <strong
             className="text-xl sm:text-2xl font-extrabold truncate"
@@ -248,10 +299,10 @@ export function AnalyticsView() {
           <div dir="ltr" className="w-full h-[270px]">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={dailySeries} margin={{ top: 16, right: 20, left: 12, bottom: 16 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" vertical={false} />
                 <XAxis
                   dataKey="name"
-                  stroke="#a1a1aa"
+                  stroke="var(--text-muted)"
                   fontSize={11}
                   tickMargin={10}
                   minTickGap={16}
@@ -259,19 +310,19 @@ export function AnalyticsView() {
                 <YAxis
                   width={52}
                   allowDecimals={false}
-                  stroke="#a1a1aa"
+                  stroke="var(--text-muted)"
                   fontSize={11}
                   tickMargin={10}
                   tickFormatter={(v: number) => toPersianDigits(v)}
                 />
                 <Tooltip content={<GlassRTLTooltip unit="کار" />} />
-                <Bar dataKey="انجام‌شده" fill="#34d399" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                <Bar dataKey="انجام‌شده" fill="#22C55E" radius={[6, 6, 0, 0]} maxBarSize={32} />
                 <Line
                   type="monotone"
                   dataKey="کل"
-                  stroke="#818cf8"
+                  stroke="#60A5FA"
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#818cf8' }}
+                  dot={{ r: 4, fill: '#60A5FA' }}
                 />
               </ComposedChart>
             </ResponsiveContainer>
@@ -280,11 +331,11 @@ export function AnalyticsView() {
           {/* Custom External HTML RTL Legend */}
           <div dir="rtl" className="flex flex-wrap gap-4 justify-start mt-3 pt-2 border-t border-[var(--border-hairline)] text-xs">
             <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <span className="w-3 h-3 rounded bg-emerald-400" />
+              <span className="w-3 h-3 rounded bg-[#22C55E]" />
               کارهای انجام‌شده
             </span>
             <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <span className="w-3 h-1 rounded bg-indigo-400" />
+              <span className="w-3 h-1 rounded bg-[#60A5FA]" />
               کل کارهای برنامه‌ریزی‌شده
             </span>
           </div>
@@ -306,7 +357,7 @@ export function AnalyticsView() {
                   data={
                     donutBreakdown.length > 0
                       ? donutBreakdown
-                      : [{ id: 'empty', name: 'بدون داده', color: '#27272a', value: 1 }]
+                      : [{ id: 'empty', name: 'بدون داده', color: '#475569', value: 1 }]
                   }
                   dataKey="value"
                   nameKey="name"
@@ -378,35 +429,35 @@ export function AnalyticsView() {
                 data={categoryEstimateVsActual}
                 margin={{ top: 16, right: 20, left: 12, bottom: 16 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" vertical={false} />
                 <XAxis
                   dataKey="name"
-                  stroke="#a1a1aa"
+                  stroke="var(--text-muted)"
                   fontSize={11}
                   tickMargin={10}
                   minTickGap={16}
                 />
                 <YAxis
                   width={52}
-                  stroke="#a1a1aa"
+                  stroke="var(--text-muted)"
                   fontSize={11}
                   tickMargin={10}
                   tickFormatter={(v: number) => toPersianDigits(v)}
                 />
                 <Tooltip content={<GlassRTLTooltip unit="دقیقه" />} />
-                <Bar dataKey="تخمینی" fill="#6366f1" radius={[6, 6, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="واقعی" fill="#38bdf8" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="تخمینی" fill="#3B82F6" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="واقعی" fill="#38BDF8" radius={[6, 6, 0, 0]} maxBarSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
           <div dir="rtl" className="flex flex-wrap gap-4 justify-start mt-3 pt-2 border-t border-[var(--border-hairline)] text-xs">
             <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <span className="w-3 h-3 rounded bg-indigo-500" />
+              <span className="w-3 h-3 rounded bg-[#3B82F6]" />
               زمان تخمینی برنامه‌ریزی‌شده
             </span>
             <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <span className="w-3 h-3 rounded bg-sky-400" />
+              <span className="w-3 h-3 rounded bg-[#38BDF8]" />
               زمان تمرکز واقعی (پومودورو)
             </span>
           </div>
@@ -425,7 +476,7 @@ export function AnalyticsView() {
               className={cn(
                 'px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors',
                 comparePeriods
-                  ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/40 text-[var(--accent-primary-ink)]'
+                  ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary-border)] text-[var(--accent-primary-ink)]'
                   : 'bg-[var(--bg-input)] border-[var(--border-hairline)] text-[var(--text-muted)]'
               )}
             >
@@ -475,12 +526,12 @@ export function AnalyticsView() {
               <div dir="ltr" className="lg:col-span-8 h-[160px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={periodComparison.dailyBuckets} margin={{ top: 8, right: 8, left: 4, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" vertical={false} />
                     <XAxis dataKey="label" hide />
-                    <YAxis width={32} stroke="#a1a1aa" fontSize={10} tickFormatter={(v: number) => toPersianDigits(v)} />
+                    <YAxis width={32} stroke="var(--text-muted)" fontSize={10} tickFormatter={(v: number) => toPersianDigits(v)} />
                     <Tooltip content={<GlassRTLTooltip unit="فعالیت" />} />
-                    <Bar dataKey="جاری" fill="#8B5CF6" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="قبلی" fill="#52525b" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="جاری" fill="#3B82F6" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="قبلی" fill="#64748B" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -497,10 +548,10 @@ export function AnalyticsView() {
                       className={cn(
                         'w-3 h-3 rounded-[3px]',
                         cell.level === 0 && 'bg-[var(--bg-input)] border border-[var(--border-hairline)]',
-                        cell.level === 1 && 'bg-indigo-900/70',
-                        cell.level === 2 && 'bg-indigo-700/85',
-                        cell.level === 3 && 'bg-indigo-500',
-                        cell.level === 4 && 'bg-sky-400'
+                        cell.level === 1 && 'bg-sky-900/75',
+                        cell.level === 2 && 'bg-blue-700/80',
+                        cell.level === 3 && 'bg-blue-500',
+                        cell.level === 4 && 'bg-emerald-400'
                       )}
                     />
                   ))}

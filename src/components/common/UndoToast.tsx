@@ -10,7 +10,7 @@ const VARIANT_META: Record<
   success: { border: 'border-s-[var(--status-success)]', icon: CheckCircle2, iconCls: 'text-emerald-400' },
   warning: { border: 'border-s-[var(--status-warning)]', icon: AlertTriangle, iconCls: 'text-amber-400' },
   danger: { border: 'border-s-[var(--status-danger)]', icon: AlertOctagon, iconCls: 'text-rose-400' },
-  info: { border: 'border-s-[var(--accent-primary)]', icon: Info, iconCls: 'text-violet-400' }
+  info: { border: 'border-s-[var(--accent-primary)]', icon: Info, iconCls: 'text-[var(--accent-primary-ink)]' }
 };
 
 export function UndoToast() {
@@ -54,7 +54,7 @@ export function UndoToast() {
                     void undo();
                     dismissToast(toast.id);
                   }}
-                  className="px-2 py-1 rounded-lg bg-violet-500/20 text-violet-300 hover:bg-violet-500/30 font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-2 py-1 rounded-lg bg-[var(--accent-primary-soft)] text-[var(--accent-primary-ink)] hover:brightness-110 border border-[var(--accent-primary-border)] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <Undo2 className="w-3 h-3" />
                   <span>بازگردانی</span>

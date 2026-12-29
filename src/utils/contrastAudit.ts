@@ -6,11 +6,11 @@ function parseHex(hex: string): [number, number, number] {
     const b = parseInt(clean[2] + clean[2], 16);
     return [r, g, b];
   }
-  if (clean.length !== 6) return [139, 92, 246];
+  if (clean.length !== 6) return [59, 130, 246];
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
-  if ([r, g, b].some((v) => Number.isNaN(v))) return [139, 92, 246];
+  if ([r, g, b].some((v) => Number.isNaN(v))) return [59, 130, 246];
   return [r, g, b];
 }
 
