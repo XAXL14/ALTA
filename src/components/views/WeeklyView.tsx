@@ -258,10 +258,12 @@ const WeeklyDayColumn = memo(function WeeklyDayColumn({
               </span>
             )}
           </div>
-          <div className="text-[11px] text-[var(--text-muted)] tabular-nums flex items-center gap-2">
-            <span>{formatJalaliMonthDay(dayISO)}</span>
+          <div className="text-[11px] text-[var(--text-muted)] tabular-nums flex flex-col gap-0.5 mt-0.5">
+            <span className="whitespace-nowrap font-medium">{formatJalaliMonthDay(dayISO)}</span>
             {pendingMins > 0 && (
-              <span className="text-[10px] text-[var(--text-subtle)]">({formatMinutesPersian(pendingMins)})</span>
+              <span className="text-[10px] text-[var(--text-subtle)] whitespace-nowrap">
+                {formatMinutesPersian(pendingMins)}
+              </span>
             )}
           </div>
           {calInfo.events[0] && (

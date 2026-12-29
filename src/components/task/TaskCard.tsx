@@ -70,10 +70,10 @@ export function TaskCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] transition-[background-color,border-color,opacity,transform] duration-150 flex flex-col gap-1.5 min-w-0',
-        compact ? 'px-2.5 py-2' : 'px-3 py-2.5',
+        'group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] shadow-[var(--inner-edge)] atelier-hover-row transition-[background-color,border-color,opacity,transform] duration-150 flex flex-col gap-1.5 min-w-0',
+        compact ? 'px-2.5 py-2' : 'px-3.5 py-2.5',
         task.completed && 'opacity-55',
-        isDragging && 'opacity-80 z-30'
+        isDragging && 'opacity-85 z-30'
       )}
     >
       {/* Calm 4-Signal Primary Line */}

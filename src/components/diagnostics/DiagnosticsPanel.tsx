@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, Database, Gauge, RefreshCw, Trash2, X, Zap } f
 import { Button } from '@/components/ui/primitives';
 import { db } from '@/db/database';
 import { useUndoStore } from '@/store/useUndoStore';
+import { getActiveEngineLabel } from '@/bridge/nativeEngine';
 import { diagnostics, type DiagnosticsSnapshot } from '@/utils/diagnostics';
 import { toPersianDigits } from '@/utils/persianDigits';
 
@@ -201,12 +202,15 @@ export function DiagnosticsPanel({
           </div>
 
           <div className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-hairline)] p-3">
-            <div className="text-[11px] text-[var(--text-muted)]">زمان تقویم / Worker</div>
-            <div className="text-sm font-bold tabular-nums mt-1.5" dir="ltr">
+            <div className="text-[11px] text-[var(--text-muted)]">موتور پردازش / تقویم</div>
+            <div className="text-xs font-bold text-[var(--accent-primary-ink)] mt-1">
+              {getActiveEngineLabel()}
+            </div>
+            <div className="text-[11px] font-bold tabular-nums mt-0.5" dir="ltr">
               Cal: {snap.calendarBuildMs}ms
             </div>
             <div className="text-[10px] text-[var(--text-subtle)] tabular-nums" dir="ltr">
-              Worker: {snap.workerComputeMs}ms
+              Engine: {snap.lastEngineMs || snap.workerComputeMs}ms ({snap.lastEngineOp})
             </div>
           </div>
         </div>

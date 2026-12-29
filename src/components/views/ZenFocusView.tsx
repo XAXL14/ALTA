@@ -154,9 +154,9 @@ export function ZenFocusView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center flex-1">
-        {/* Pomodoro Ring Card */}
-        <section className="lg:col-span-7 rounded-3xl bento-card p-6 sm:p-8 flex flex-col items-center gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center flex-1">
+        {/* Frameless Atmospheric Pomodoro Focus Dial */}
+        <section className="lg:col-span-7 py-4 sm:py-8 flex flex-col items-center gap-6">
           {/* Mode Tabs */}
           <SegmentedControl<PomodoroMode>
             value={pomoMode}
@@ -244,7 +244,7 @@ export function ZenFocusView() {
         </section>
 
         {/* Active Task & Subtasks Panel */}
-        <section className="lg:col-span-5 rounded-3xl bento-card p-5 flex flex-col gap-4">
+        <section className="lg:col-span-5 rounded-2xl bento-card p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <label className="text-xs font-semibold text-[var(--text-muted)]" htmlFor="zen-task-select">
               کار متصل به جلسه تمرکز

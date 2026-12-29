@@ -1,5 +1,6 @@
 import { db } from '@/db/database';
 import { withTaskDerivedFields } from '@/db/normalizeTask';
+import { normalizePersianClient, searchWorkspaceBridge } from '@/bridge/nativeEngine';
 import { useOptimisticStore } from '@/store/useOptimisticStore';
 import type { Subtask, Task, TaskOverride } from '@/types/models';
 import { measureDbQuery } from '@/utils/diagnostics';
@@ -182,22 +183,26 @@ export const taskRepo = {
 
   async searchTasks(query: string, limit = 80): Promise<Task[]> {
     return measureDbQuery('tasks.search', async () => {
-      const q = query.trim().toLowerCase();
+      const q = normalizePersianClient(query);
       if (!q) {
         const pending = await this.listPendingActive(limit);
         return pending;
       }
-      return db.tasks
-        .filter((t) => {
-          if (t.deletedAt) return false;
-          return (
-            t.title.toLowerCase().includes(q) ||
-            (t.description ?? '').toLowerCase().includes(q) ||
-            (t.tags ?? []).some((tg) => tg.toLowerCase().includes(q))
-          );
-        })
-        .limit(limit)
-        .toArray();
+      const candidates = await db.tasks.filter((t) => !t.deletedAt).limit(5000).toArray();
+      const hits = await searchWorkspaceBridge(
+        query,
+        candidates.map((t) => ({
+          id: t.id,
+          kind: 'task',
+          title: t.title,
+          body: t.description ?? '',
+          tags: t.tags ?? [],
+          completed: t.completed
+        })),
+        limit
+      );
+      const byId = new Map(candidates.map((t) => [t.id, t]));
+      return hits.map((h) => byId.get(h.id)).filter((t): t is Task => Boolean(t));
     });
   },
 

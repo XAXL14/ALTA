@@ -1,8 +1,17 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Layers, ShieldCheck, Upload } from 'lucide-react';
+import {
+  AlertOctagon,
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Layers,
+  ShieldAlert,
+  ShieldCheck,
+  Upload
+} from 'lucide-react';
 import { AltaDrawer } from '@/components/common/AltaDrawer';
 import { Button } from '@/components/ui/primitives';
-import { applySanitizedImport, type ImportSanitizationResult } from '@/db/importSanitizer';
+import { applyVerifiedImport, type ImportValidationResult } from '@/db/importGatekeeper';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { useUiStore } from '@/store/useUiStore';
 import { useUndoStore } from '@/store/useUndoStore';
@@ -11,14 +20,14 @@ import { toPersianDigits } from '@/utils/persianDigits';
 
 interface ImportPreviewDialogProps {
   open: boolean;
-  sanitized: ImportSanitizationResult | null;
+  validation: ImportValidationResult | null;
   onClose: () => void;
   onImported: () => void;
 }
 
 export function ImportPreviewDialog({
   open,
-  sanitized,
+  validation,
   onClose,
   onImported
 }: ImportPreviewDialogProps) {
@@ -28,21 +37,18 @@ export function ImportPreviewDialog({
   const applySettingsToUi = useUiStore((s) => s.applySettingsAppearance);
   const pushToast = useUndoStore((s) => s.pushToast);
 
-  if (!sanitized) return null;
-  const { summary, warnings } = sanitized;
+  if (!validation) return null;
 
-  const autoFixedTotal =
-    summary.fixedDatesCount +
-    summary.fixedArraysCount +
-    summary.invalidRRuleFixedCount +
-    summary.remappedCategoriesCount +
-    summary.generatedIdsCount;
+  const { ok, integrityStatus, engine, durationMs, summary, issues } = validation;
+  const securityIssues = issues.filter((i) => i.severity === 'security');
+  const technicalIssues = issues.filter((i) => i.severity === 'technical');
 
   const handleApply = async (mode: 'merge' | 'replace') => {
+    if (!ok || !validation.payload) return;
     setApplying(true);
     setErrorMsg(null);
     try {
-      const { safetyBackupJSON } = await applySanitizedImport(sanitized, mode, {
+      const { safetyBackupJSON } = await applyVerifiedImport(validation, mode, {
         createSafetyBackup: mode === 'replace'
       });
 
@@ -60,13 +66,17 @@ export function ImportPreviewDialog({
       applySettingsToUi(nextSettings);
       pushToast(
         mode === 'merge'
-          ? 'داده‌های پشتیبان با داده‌های فعلی ادغام شدند.'
+          ? 'داده‌های تاییدشده با پایگاه‌داده فعلی ادغام شدند.'
           : 'جایگزینی کامل با دانلود بکاپ احتیاطی انجام شد.',
         'success'
       );
       onImported();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تراکنش واردسازی با خطا متوقف شد و داده‌ها دست‌نخورده ماندند.');
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'تراکنش واردسازی با خطا متوقف شد و داده‌ها دست‌نخورده ماندند.'
+      );
     } finally {
       setApplying(false);
     }
@@ -79,11 +89,26 @@ export function ImportPreviewDialog({
         if (!next && !applying) onClose();
       }}
       side="center"
-      maxWidthClass="max-w-lg"
-      title="پیش‌نمایش و پاکسازی ایمن JSON"
-      description="تمامی رکوردها پیش از ورود بررسی و اصلاح شدند؛ هیچ تغییری بدون تایید شما اعمال نمی‌شود."
+      maxWidthClass="max-w-xl"
+      title={ok ? 'تایید ایمنی و پیش‌نمایش پشتیبان ALTA' : 'ورود فایل مسدود شد (Fail-Closed)'}
+      description={
+        ok
+          ? 'تمامی بررسی‌های امنیتی، نوع داده‌ها، یکپارچگی ارجاع‌ها و تاریخ‌های میلادی با موفقیت تایید شدند.'
+          : 'به دلیل نقض قوانین امنیتی یا ساختار فنی، این فایل رد شد و هیچ تغییری در پایگاه‌داده اعمال نگردید.'
+      }
     >
       <div className="flex flex-col gap-4">
+        {/* Engine + Status Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-input)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+            <Cpu className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
+            <span>{engine === 'rust-native' ? 'موتور بومی Rust فعال' : 'دروازه‌بان سخت‌گیرانه مرورگر'}</span>
+          </span>
+          <span className="text-[var(--text-subtle)] tabular-nums" dir="ltr">
+            Gatekeeper: {durationMs} ms
+          </span>
+        </div>
+
         {/* Counts Summary */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
@@ -104,81 +129,118 @@ export function ImportPreviewDialog({
           ))}
         </div>
 
-        {/* Auto-Sanitization Banner */}
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-input)] p-3 flex items-start gap-2.5">
-          {autoFixedTotal > 0 || warnings.length > 0 ? (
-            <ShieldCheck className="w-4 h-4 text-[var(--status-warning)] shrink-0 mt-0.5" />
-          ) : (
-            <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0 mt-0.5" />
-          )}
-          <div className="text-xs text-[var(--text-secondary)] leading-relaxed flex-1 min-w-0">
-            <div className="font-semibold text-[var(--text-primary)]">
-              {toPersianDigits(summary.tasksCount)} کار، {toPersianDigits(summary.categoriesCount)} دسته‌بندی،{' '}
-              {toPersianDigits(summary.habitsCount)} عادت و {toPersianDigits(summary.notesCount)} یادداشت آماده واردسازی
-            </div>
-            {autoFixedTotal > 0 ? (
-              <div className="text-[11px] text-[var(--status-warning)] mt-1">
-                {toPersianDigits(autoFixedTotal)} مورد به‌صورت خودکار اصلاح و ایمن‌سازی شد
-                {summary.fixedDatesCount > 0 ? ` (${toPersianDigits(summary.fixedDatesCount)} اصلاح تاریخ` : ''}
-                {summary.fixedDatesCount > 0 && summary.fixedArraysCount > 0 ? '، ' : ''}
-                {summary.fixedArraysCount > 0 ? `${toPersianDigits(summary.fixedArraysCount)} آرایه/نقشه` : ''}
-                {summary.invalidRRuleFixedCount > 0 ? `، ${toPersianDigits(summary.invalidRRuleFixedCount)} قانون تکرار` : ''}
-                {summary.remappedCategoriesCount > 0 ? `، ${toPersianDigits(summary.remappedCategoriesCount)} دسته‌بندی نامعتبر` : ''}
-                {summary.fixedDatesCount > 0 ? ')' : ''}
-              </div>
+        {/* Result Status Card */}
+        {ok ? (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex items-start gap-2.5">
+            {integrityStatus === 'verified' ? (
+              <ShieldCheck className="w-4 h-4 text-[var(--status-success)] shrink-0 mt-0.5" />
             ) : (
-              <div className="text-[11px] text-[var(--status-success)] mt-0.5">
-                تمامی ساختارها، آرایه‌ها و تاریخ‌های ایزو سالم هستند.
-              </div>
+              <CheckCircle2 className="w-4 h-4 text-[var(--accent-primary-ink)] shrink-0 mt-0.5" />
             )}
-          </div>
-        </div>
-
-        {warnings.length > 0 && (
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 flex flex-col gap-1.5 max-h-36 overflow-y-auto">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>جزئیات اصلاحات خودکار ({toPersianDigits(warnings.length)})</span>
+            <div className="text-xs leading-relaxed flex-1 min-w-0">
+              <div className="font-bold text-[var(--text-primary)]">
+                {integrityStatus === 'verified'
+                  ? 'امضای دیجیتال SHA-256 معتبر و یکپارچگی فایل تایید شد'
+                  : 'فایل بدون امضای نسخه ۳ معتبرسازی فنی و امنیتی شد'}
+              </div>
+              {summary.computedSha256 && (
+                <div className="text-[10px] text-[var(--text-muted)] font-mono truncate mt-1" dir="ltr">
+                  SHA-256: {summary.computedSha256}
+                </div>
+              )}
             </div>
-            <ul className="flex flex-col gap-1 text-[11px] text-[var(--text-secondary)] list-disc ps-4">
-              {warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 flex items-start gap-2.5">
+              <ShieldAlert className="w-4 h-4 text-[var(--status-danger)] shrink-0 mt-0.5" />
+              <div className="text-xs text-[var(--text-secondary)]">
+                <div className="font-bold text-rose-700 dark:text-rose-300">
+                  در مجموع {toPersianDigits(issues.length)} خطای مسدودکننده یافت شد
+                  ({toPersianDigits(securityIssues.length)} امنیتی · {toPersianDigits(technicalIssues.length)} فنی)
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                  طبق سیاست ایمنی Fail-Closed، فایل‌های آسیب‌دیده یا دست‌کاری‌شده به صورت خودکار اصلاح و وارد نمی‌شوند.
+                </p>
+              </div>
+            </div>
+
+            {/* Detailed Security & Technical Issues List */}
+            <div className="max-h-60 overflow-y-auto flex flex-col gap-2 pe-1">
+              {securityIssues.length > 0 && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/8 p-3 flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                    <AlertOctagon className="w-3.5 h-3.5 shrink-0" />
+                    <span>تخلفات امنیتی ({toPersianDigits(securityIssues.length)})</span>
+                  </div>
+                  <ul className="flex flex-col gap-1.5 text-[11px]">
+                    {securityIssues.slice(0, 25).map((issue, idx) => (
+                      <li key={`sec-${idx}`} className="flex flex-col gap-0.5 border-b border-rose-500/15 pb-1 last:border-0 last:pb-0">
+                        <span className="text-[var(--text-primary)] font-medium">{issue.messageFa}</span>
+                        <span className="text-[10px] text-[var(--text-subtle)] font-mono truncate" dir="ltr">
+                          [{issue.code}] {issue.path}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {technicalIssues.length > 0 && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>خطاهای فنی و اسکیما ({toPersianDigits(technicalIssues.length)})</span>
+                  </div>
+                  <ul className="flex flex-col gap-1.5 text-[11px]">
+                    {technicalIssues.slice(0, 25).map((issue, idx) => (
+                      <li key={`tech-${idx}`} className="flex flex-col gap-0.5 border-b border-amber-500/15 pb-1 last:border-0 last:pb-0">
+                        <span className="text-[var(--text-primary)] font-medium">{issue.messageFa}</span>
+                        <span className="text-[10px] text-[var(--text-subtle)] font-mono truncate" dir="ltr">
+                          [{issue.code}] {issue.path}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {errorMsg && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
             {errorMsg}
           </div>
         )}
 
-        {/* Mode Actions */}
+        {/* Mode Actions (Blocked when !ok) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-hairline)]">
           <Button size="sm" variant="ghost" disabled={applying} onClick={onClose}>
-            انصراف
+            بستن
           </Button>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={applying}
-              onClick={() => void handleApply('merge')}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>ادغام با داده‌های فعلی</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={applying}
-              onClick={() => void handleApply('replace')}
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>جایگزینی کامل (با بکاپ قبلی)</span>
-            </Button>
-          </div>
+          {ok && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={applying}
+                onClick={() => void handleApply('merge')}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>ادغام با داده‌های فعلی</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={applying}
+                onClick={() => void handleApply('replace')}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>جایگزینی کامل (با بکاپ قبلی)</span>
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </AltaDrawer>

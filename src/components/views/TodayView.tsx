@@ -14,11 +14,9 @@ import {
 } from '@dnd-kit/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  Calendar,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Inbox,
   Moon,
   Plus,
@@ -38,7 +36,6 @@ import { CommandCenterBento } from '@/components/os/CommandCenterBento';
 import { TaskCard } from '@/components/task/TaskCard';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Button, Input } from '@/components/ui/primitives';
-import { getIranianCalendarDayInfo } from '@/data/iranianCalendar';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { settingsRepo } from '@/db/repositories/exportImportRepo';
 import { taskRepo } from '@/db/repositories/taskRepo';
@@ -63,8 +60,8 @@ import { useUiStore } from '@/store/useUiStore';
 import { useUndoStore } from '@/store/useUndoStore';
 import type { Category, ProjectedTask, Task } from '@/types/models';
 import { cn } from '@/utils/cn';
-import { addDaysISO, formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
-import { formatMinutesPersian, toPersianDigits } from '@/utils/persianDigits';
+import { addDaysISO, getTodayISO } from '@/utils/jalaliDate';
+import { toPersianDigits } from '@/utils/persianDigits';
 
 function HalfHourDropSlot({
   slotTime,
@@ -338,9 +335,6 @@ export function TodayView() {
     [allTasks, todayISO]
   );
 
-  // Daily Capacity Bar calculations
-  const capacityMinutes = (settings?.dailyCapacityHours ?? 7) * 60;
-
   const deadlineRisks = useMemo(
     () =>
       evaluateDeadlineRisks({
@@ -364,12 +358,6 @@ export function TodayView() {
         : null,
     [adaptiveOpen, dayTasks, inboxTasks, selectedDateISO, settings?.dailyCapacityHours]
   );
-  const scheduledMinutes = useMemo(
-    () => dayTasks.filter((t) => !t.completed).reduce((sum, t) => sum + t.estimatedMinutes, 0),
-    [dayTasks]
-  );
-  const capacityPct = Math.min(100, Math.round((scheduledMinutes / Math.max(60, capacityMinutes)) * 100));
-  const isOverloaded = scheduledMinutes > capacityMinutes;
 
   // Timeline Geometry & Free Gaps
   const timelineBlocks = useMemo(() => computeSideBySideTimeBlocks(dayTasks), [dayTasks]);
@@ -405,8 +393,6 @@ export function TodayView() {
     isToday && nowMinutes >= TIMELINE_START_MINUTES && nowMinutes <= TIMELINE_END_MINUTES
       ? ((nowMinutes - TIMELINE_START_MINUTES) / 60) * HOUR_HEIGHT_PX
       : null;
-
-  const selectedDayInfo = useMemo(() => getIranianCalendarDayInfo(selectedDateISO), [selectedDateISO]);
 
   const timelineCollisionDetection: CollisionDetection = (args) => {
     const pointer = pointerWithin(args);
@@ -509,28 +495,30 @@ export function TodayView() {
       onDragEnd={(e) => void handleDragEnd(e)}
     >
       <div className="flex flex-col gap-5">
-        {/* Header & Rituals Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-              {isToday ? 'برنامه امروز' : 'برنامه روز'}
-            </h1>
-            <span className="px-3 py-1 rounded-xl bento-card text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-              {formatJalaliFull(selectedDateISO)}
-            </span>
-            {selectedDayInfo.events[0] && (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium border',
-                  selectedDayInfo.isOfficialHoliday
-                    ? 'bg-rose-500/12 border-rose-500/30 text-[var(--status-danger)]'
-                    : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
-                )}
-              >
-                <Calendar className="w-3.5 h-3.5 shrink-0" />
-                <span>{selectedDayInfo.events[0].title}</span>
-              </span>
+        {/* Sleek Workspace Action Bar (Zero Redundant Date Duplication) */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <Button
+              size="icon"
+              variant="secondary"
+              onClick={() => setSelectedDateISO(addDaysISO(selectedDateISO, -1))}
+              aria-label="روز قبل"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+            {!isToday && (
+              <Button size="sm" variant="secondary" onClick={() => setSelectedDateISO(todayISO)}>
+                امروز
+              </Button>
             )}
+            <Button
+              size="icon"
+              variant="secondary"
+              onClick={() => setSelectedDateISO(addDaysISO(selectedDateISO, 1))}
+              aria-label="روز بعد"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -546,7 +534,7 @@ export function TodayView() {
               size="sm"
               variant="secondary"
               onClick={() => setMorningPlanOpen(true)}
-              className="text-amber-300 border-amber-500/20"
+              className="text-amber-700 dark:text-amber-300 border-amber-500/30"
             >
               <Sunrise className="w-3.5 h-3.5" />
               <span>برنامه‌ریزی صبحگاهی</span>
@@ -555,38 +543,15 @@ export function TodayView() {
               size="sm"
               variant="secondary"
               onClick={() => setShutdownOpen(true)}
-              className="text-sky-300 border-sky-500/20"
+              className="text-sky-700 dark:text-sky-300 border-sky-500/30"
             >
               <Moon className="w-3.5 h-3.5" />
               <span>بستن روز</span>
             </Button>
-            <div className="flex items-center gap-1">
-              <Button
-                size="icon"
-                variant="secondary"
-                onClick={() => setSelectedDateISO(addDaysISO(selectedDateISO, -1))}
-                aria-label="روز قبل"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-              {!isToday && (
-                <Button size="sm" variant="secondary" onClick={() => setSelectedDateISO(todayISO)}>
-                  امروز
-                </Button>
-              )}
-              <Button
-                size="icon"
-                variant="secondary"
-                onClick={() => setSelectedDateISO(addDaysISO(selectedDateISO, 1))}
-                aria-label="روز بعد"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-            </div>
           </div>
         </div>
 
-        {/* ALTA Command Center Dynamic Bento Grid */}
+        {/* ALTA Studio Architectural Instrument Strip */}
         <CommandCenterBento dateISO={selectedDateISO} scopedTasks={allTasks} />
 
         {/* Deadline Intelligence Strip */}
@@ -595,40 +560,12 @@ export function TodayView() {
           onOpenTask={(id) => openEditTaskInspector(id)}
         />
 
-        {/* Daily Capacity Bento Bar */}
-        <section className="rounded-2xl bento-card p-4 flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[var(--accent-primary-ink)]" />
-              ظرفیت روزانه ({toPersianDigits(settings?.dailyCapacityHours ?? 7)} ساعت استاندارد)
-            </span>
-            <span
-              className={cn(
-                'font-bold tabular-nums',
-                isOverloaded ? 'text-rose-400' : 'text-emerald-400'
-              )}
-            >
-              {formatMinutesPersian(scheduledMinutes)} برنامه‌ریزی‌شده
-              {isOverloaded ? ' (تراکم بالا!)' : ''}
-            </span>
-          </div>
-          <div className="h-1.5 rounded-full bg-[var(--bg-input)] overflow-hidden">
-            <div
-              className={cn(
-                'h-full rounded-full transition-[width] duration-300',
-                isOverloaded ? 'bg-[var(--status-danger)]' : 'bg-[var(--accent-primary-ink)]'
-              )}
-              style={{ width: `${capacityPct}%` }}
-            />
-          </div>
-        </section>
-
-        {/* Main Bento Grid: Left/Start Tasks + Right/End Timeline */}
+        {/* Main Studio Grid: Left/Start Tasks + Right/End Timeline */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* Tasks Column (7 cols) */}
           <div className="xl:col-span-7 flex flex-col gap-5 min-w-0">
-            {/* Daily Top 3 Bento Card */}
-            <section className="rounded-2xl bento-card p-4 sm:p-5">
+            {/* Daily Top 3 Atelier Zone */}
+            <section className="pb-5 border-b border-[var(--border-hairline)]">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="text-sm font-bold flex items-center gap-2">
                   <Star className="w-4 h-4 text-amber-400" fill="currentColor" />
@@ -661,8 +598,8 @@ export function TodayView() {
               )}
             </section>
 
-            {/* Today vs This Evening Split List */}
-            <section className="rounded-2xl bento-card p-4 sm:p-5 flex flex-col gap-4 min-w-0">
+            {/* Today vs This Evening Atelier List */}
+            <section className="pb-5 border-b border-[var(--border-hairline)] flex flex-col gap-4 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 flex-1 min-w-[200px]">
                   <div className="relative flex-1 min-w-0">
@@ -759,8 +696,8 @@ export function TodayView() {
               </div>
             </section>
 
-            {/* Unscheduled Inbox */}
-            <section className="rounded-2xl bento-card p-4 sm:p-5 flex flex-col gap-3">
+            {/* Unscheduled Inbox Zone */}
+            <section className="pb-2 flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold flex items-center gap-2">
                   <Inbox className="w-4 h-4 text-sky-400" />

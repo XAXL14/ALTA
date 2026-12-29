@@ -29,11 +29,11 @@ export function applySurfaceCraftAttributes(params: {
 
   root.style.setProperty('--surface-blur', `${blurPx}px`);
   if (params.theme === 'dark') {
-    root.style.setProperty('--bg-card-translucent', `rgba(18, 20, 26, ${cardAlpha})`);
-    root.style.setProperty('--glass-bg', `rgba(7, 8, 10, ${stickyAlpha})`);
+    root.style.setProperty('--bg-card-translucent', `rgba(17, 20, 27, ${cardAlpha})`);
+    root.style.setProperty('--glass-bg', `rgba(6, 7, 9, ${stickyAlpha})`);
   } else {
     root.style.setProperty('--bg-card-translucent', `rgba(255, 255, 255, ${cardAlpha})`);
-    root.style.setProperty('--glass-bg', `rgba(246, 247, 249, ${stickyAlpha})`);
+    root.style.setProperty('--glass-bg', `rgba(245, 246, 248, ${stickyAlpha})`);
   }
 }
 
@@ -155,7 +155,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#07080A' : '#F6F7F9');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#060709' : '#F5F6F8');
     const s = get();
     applySurfaceCraftAttributes({
       theme,
@@ -239,7 +239,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#07080A' : '#F6F7F9');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#060709' : '#F5F6F8');
 
     applyPerformanceAttributes(resolved);
     applySurfaceCraftAttributes({

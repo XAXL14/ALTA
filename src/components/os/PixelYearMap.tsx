@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { computePixelYearBridge } from '@/bridge/nativeEngine';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { db } from '@/db/database';
 import { habitRepo } from '@/db/repositories/habitRepo';
@@ -70,25 +71,17 @@ export function PixelYearMap() {
           .between(yearStartISO, yearEndISO, true, true)
           .filter((n) => !n.deletedAt)
           .toArray()
-      ]).then(([taskCounts, logs, habits, notes]) => {
+      ]).then(async ([taskCounts, logs, habits, notes]) => {
         if (cancelled) return;
-        const combined: Record<string, number> = { ...taskCounts };
-        const moods: Record<string, number> = {};
-        const bump = (iso: string) => {
-          if (iso >= yearStartISO && iso <= yearEndISO) {
-            combined[iso] = (combined[iso] ?? 0) + 1;
-          }
-        };
-        for (const l of logs) bump(l.dateISO);
-        for (const h of habits) {
-          for (const d of h.completedDates ?? []) bump(d);
-        }
-        for (const n of notes) {
-          if (n.content.trim().length > 0) bump(n.dateISO);
-          if (n.dateISO >= yearStartISO && n.dateISO <= yearEndISO) {
-            moods[n.dateISO] = n.mood;
-          }
-        }
+        const { scoreByISO: combined, moodByISO: moods } = await computePixelYearBridge({
+          yearStartISO,
+          yearEndISO,
+          taskCounts,
+          habits,
+          logs,
+          notes
+        });
+        if (cancelled) return;
         setScoreByISO(combined);
         setMoodByISO(moods);
       });

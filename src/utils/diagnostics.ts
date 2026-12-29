@@ -31,6 +31,9 @@ export interface DiagnosticsSnapshot {
   errors: RuntimeErrorEntry[];
   calendarBuildMs: number;
   workerComputeMs: number;
+  engineMode: 'rust-native' | 'web-worker';
+  lastEngineOp: string;
+  lastEngineMs: number;
 }
 
 class DiagnosticsTracker {
@@ -41,6 +44,10 @@ class DiagnosticsTracker {
   private droppedFrames = 0;
   private calendarBuildMs = 0;
   private workerComputeMs = 0;
+  private engineMode: 'rust-native' | 'web-worker' =
+    typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window ? 'rust-native' : 'web-worker';
+  private lastEngineOp = 'idle';
+  private lastEngineMs = 0;
   private rafId: number | null = null;
   private lastFrameTime = 0;
   private frameTimes: number[] = [];
@@ -136,6 +143,15 @@ class DiagnosticsTracker {
     this.workerComputeMs = Number(ms.toFixed(2));
   }
 
+  public recordEngineCall(mode: 'rust-native' | 'web-worker', op: string, ms: number): void {
+    this.engineMode = mode;
+    this.lastEngineOp = op;
+    this.lastEngineMs = Number(ms.toFixed(2));
+    if (mode === 'web-worker') {
+      this.workerComputeMs = this.lastEngineMs;
+    }
+  }
+
   public recordError(message: string, source?: string): void {
     this.errorLog.unshift({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -157,7 +173,10 @@ class DiagnosticsTracker {
       queries: [...this.queryLog],
       errors: [...this.errorLog],
       calendarBuildMs: this.calendarBuildMs,
-      workerComputeMs: this.workerComputeMs
+      workerComputeMs: this.workerComputeMs,
+      engineMode: this.engineMode,
+      lastEngineOp: this.lastEngineOp,
+      lastEngineMs: this.lastEngineMs
     };
   }
 

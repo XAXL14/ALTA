@@ -1,5 +1,6 @@
 import { db } from '@/db/database';
-import { applySanitizedImport, sanitizeBackupPayload } from '@/db/importSanitizer';
+import { applyVerifiedImport, validateImportJsonStrict } from '@/db/importGatekeeper';
+import { signExportPayloadBridge, validateImportJsonBridge } from '@/bridge/nativeEngine';
 import type { AppSettings, PlannerBackupPayload } from '@/types/models';
 import { formatJalaliFull, getTodayISO } from '@/utils/jalaliDate';
 import { toPersianDigits } from '@/utils/persianDigits';
@@ -66,7 +67,7 @@ export const exportImportRepo = {
       ]);
 
     const payload: PlannerBackupPayload = {
-      version: 1,
+      version: 3,
       exportedAt: new Date().toISOString(),
       categories,
       projects,
@@ -78,13 +79,16 @@ export const exportImportRepo = {
       settings
     };
 
-    return JSON.stringify(payload, null, 2);
+    const envelope = await signExportPayloadBridge(payload, 3);
+    return JSON.stringify(envelope, null, 2);
   },
 
   async importJSON(rawText: string, mode: 'merge' | 'replace' = 'replace'): Promise<void> {
-    const existingCategories = mode === 'merge' ? await db.categories.toArray() : [];
-    const sanitized = sanitizeBackupPayload(rawText, { existingCategories });
-    await applySanitizedImport(sanitized, mode, { createSafetyBackup: false });
+    const validation =
+      typeof window !== 'undefined'
+        ? await validateImportJsonBridge(rawText)
+        : validateImportJsonStrict(rawText);
+    await applyVerifiedImport(validation, mode, { createSafetyBackup: false });
   },
 
   async exportMarkdownSummary(dateISO = getTodayISO()): Promise<string> {

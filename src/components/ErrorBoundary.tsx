@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, Download, RotateCcw, ShieldAlert, Trash2 } from 'lucide-react';
-import { exportRawDatabaseJSON, safeResetDatabase } from '@/db/importSanitizer';
+import { exportRawDatabaseJSON, safeResetDatabase } from '@/db/importGatekeeper';
 import { diagnostics } from '@/utils/diagnostics';
 import { getTodayISO } from '@/utils/jalaliDate';
 

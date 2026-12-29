@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Activity, Download, FileText, Gauge, Layers, Plus, Trash2, Upload } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { validateImportJsonBridge } from '@/bridge/nativeEngine';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Button, Dialog, DialogContent, Input, PrecisionSlider, Switch } from '@/components/ui/primitives';
 import { ImportPreviewDialog } from '@/components/views/ImportPreviewDialog';
-import { sanitizeBackupPayload, type ImportSanitizationResult } from '@/db/importSanitizer';
+import { type ImportValidationResult } from '@/db/importGatekeeper';
 import { categoryRepo } from '@/db/repositories/categoryRepo';
 import { exportImportRepo, settingsRepo } from '@/db/repositories/exportImportRepo';
 import { projectRepo } from '@/db/repositories/projectRepo';
@@ -83,7 +84,7 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
   const [newProjName, setNewProjName] = useState('');
   const [newProjCatId, setNewProjCatId] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
-  const [pendingImport, setPendingImport] = useState<ImportSanitizationResult | null>(null);
+  const [pendingImport, setPendingImport] = useState<ImportValidationResult | null>(null);
 
   useEffect(() => {
     if (!settings) return;
@@ -148,8 +149,8 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
     if (!file) return;
     try {
       const text = await file.text();
-      const sanitized = sanitizeBackupPayload(text, { existingCategories: categories });
-      setPendingImport(sanitized);
+      const validation = await validateImportJsonBridge(text);
+      setPendingImport(validation);
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'خطا در خواندن یا تحلیل فایل JSON', 'danger');
     }
@@ -547,7 +548,7 @@ export function SettingsModal({ onOpenDiagnostics }: { onOpenDiagnostics?: () =>
       </DialogContent>
       <ImportPreviewDialog
         open={Boolean(pendingImport)}
-        sanitized={pendingImport}
+        validation={pendingImport}
         onClose={() => setPendingImport(null)}
         onImported={() => {
           setPendingImport(null);

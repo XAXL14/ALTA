@@ -124,13 +124,13 @@ export function AppShell({
   return (
     <div
       className={cn(
-        'min-h-screen flex w-full bg-[var(--bg-canvas)] text-[var(--text-primary)]',
+        'min-h-[100dvh] flex w-full bg-[var(--bg-canvas)] text-[var(--text-primary)]',
         density === 'compact' && 'text-[13px]'
       )}
     >
       {/* Desktop Navigation Rail */}
       {!isZenMode && (
-        <div className="hidden md:block sticky top-0 h-screen shrink-0 z-20">
+        <div className="hidden md:block sticky top-0 h-[100dvh] shrink-0 z-20">
           <Sidebar />
         </div>
       )}
